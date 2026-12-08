@@ -32,6 +32,7 @@ YouTube changes its player, obfuscation and rate limits **several times a week**
 | MP3 / clips | ✅ `-x` / `--download-sections` | ❌ | ✅ `--mp3` / `--clip start,dur` |
 | Lives (HLS) | ✅ | ✅ | ✅ async iterator |
 | Search / playlists / subtitles | ✅ | ✅ | ✅ including autocomplete |
+| **Channel stalking** | ✅ | ❌ | ✅ **metadata + videos/shorts/lives with pagination** |
 | Termux (Android) | ⚠️ heavy binary | ✅ | ✅ **environment detection + native paths** |
 | Diagnostics | ⚠️ `--verbose` | ❌ | ✅ `ytphoenix doctor` |
 | Dependencies | Python + libs | 0 | **0** (Node ≥ 20 only) |
@@ -77,6 +78,7 @@ ytphoenix download <url> -m                   # mux video+audio (ffmpeg)
 ytphoenix download <url> --mp3                # extract audio
 ytphoenix download <url> --clip 60,30         # 30s clip @1:00
 ytphoenix info|formats|search|playlist|subs|live <target>
+ytphoenix channel @NASA [--tab videos|shorts|live] [--sort latest|popular|oldest] [--json]  # channel stalking
 ytphoenix clients [--client tv]               # identities + live test
 ytphoenix doctor                              # full diagnostics
 ```

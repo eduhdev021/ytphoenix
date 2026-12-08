@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.1.0 (2026-12-08) — stalk de canal (getChannel / CLI channel)
+
+- **`getChannel(idOrUrl, {tabs, sort, limit})`**: metadados completos do canal
+  (nome, @handle, inscritos, vídeos, views totais, data de criação, país,
+  avatar/banner, selo verificado, links externos, abas disponíveis) + listagem
+  de **vídeos, shorts e lives** com paginação automática (continuations)
+- Aceita `@handle`, `UC...`, `/c/nome`, `/user/nome` ou URL completa
+  (`/@NASA/videos`, `/channel/UC.../streams`) — resolvido via
+  `/youtubei/v1/navigation/resolve_url`
+- `sort`: `latest` (default) | `popular` | `oldest` — os chips da aba de
+  vídeos, via continuation `showReloadUi`
+- lives: `isLive: true` marca as que estão **transmitindo agora** (badge
+  LIVE / "watching")
+- CLI: `ytphoenix channel @NASA [-n limite] [--tab videos|shorts|live]
+  [--sort latest|popular|oldest] [--json]`
+- InnerTube: novos métodos `resolveUrl` (POST /navigation/resolve_url) e
+  `browseChannel` (POST /browse com browseId UC... + params de aba)
+- **fix**: `parseAbbreviated` tratava "1.7M views" como 17.000.000 (removia
+  o ponto decimal como separador de milhar); agora separador único seguido
+  de 1-2 dígitos com sufixo k/m/mi é decimal
+- docs: README (PT/EN), `docs/api.md` com seção do stalk; testes unitários
+  (exports + `parseChannelInput`) e e2e (stalk completo com @NASA: metadados,
+  3 abas, sort popular decrescente, UC cru e URL completa)
+
+## 2.0.1 (2026-12-08) — benchmark, cliente android experimental, fix acceptsCookie
 ## 2.0.1 (2026-12-08) — benchmark, cliente android experimental, fix acceptsCookie
 
 - **benchmark** (`docs/benchmark.md`, `scripts/benchmark.mjs`): sequencial

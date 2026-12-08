@@ -8,6 +8,7 @@
  *   ytphoenix formats <url>
  *   ytphoenix search <query> [-n limite]
  *   ytdl playlist <url-ou-id> [-n limite]
+ *   ytphoenix channel <@handle | UC... | URL> [-n limite] [--tab videos|shorts|live] [--sort latest|popular|oldest] [--json]
  *   ytphoenix subs <url> [-l lang] [--srt] [-o arquivo]
  *   ytphoenix live <url> [-o arquivo] [--variants]
  *   ytdl help
@@ -23,10 +24,12 @@ import ytdl, {
   YtdlError,
   getCaptions,
   getCaptionsSrt,
+  getChannelFn,
   getLiveVariants,
   getPlaylistFn,
   getInfo,
   search,
+  type ChannelTab,
   type VideoFormat,
   type VideoInfo,
 } from '../src/index.js';
@@ -346,6 +349,74 @@ async function cmdLive(args: Args): Promise<void> {
   process.stdout.write(`\n\nlive encerrada: ${out} (${humanBytes(bytes)})\n`);
 }
 
+async function cmdChannel(args: Args): Promise<void> {
+  if (!args.target) die('falta o canal. Uso: ytphoenix channel <@handle | UC... | URL> [-n limite] [--tab videos|shorts|live] [--sort latest|popular|oldest] [--json]');
+  const limit = Number(flag(args, 'n') ?? '10');
+  const tabFlag = flag(args, 'tab');
+  const sort = (flag(args, 'sort') ?? 'latest') as 'latest' | 'popular' | 'oldest';
+  const tabs: readonly ChannelTab[] = tabFlag
+    ? [tabFlag as ChannelTab]
+    : ['videos', 'shorts', 'live'];
+  if (tabFlag && !['videos', 'shorts', 'live'].includes(tabFlag)) {
+    die(`--tab inválida: "${tabFlag}" (use videos, shorts ou live)`);
+  }
+  if (!['latest', 'popular', 'oldest'].includes(sort)) {
+    die(`--sort inválido: "${sort}" (use latest, popular ou oldest)`);
+  }
+  const channel = await getChannelFn(args.target, { tabs, sort, limit });
+  const jsonOut = boolFlag(args, 'json');
+
+  if (jsonOut) {
+    console.log(JSON.stringify(channel, null, 2));
+    return;
+  }
+
+  console.log(`canal: ${channel.name}${channel.verified ? ' ✔' : ''}`);
+  if (channel.handle) console.log(`handle: ${channel.handle}`);
+  console.log(`id: ${channel.id}`);
+  if (channel.subscriberText) console.log(`inscritos: ${channel.subscriberText}`);
+  if (channel.videoCountText) console.log(`vídeos: ${channel.videoCountText}`);
+  if (channel.viewCountText) console.log(`views totais: ${channel.viewCountText}`);
+  if (channel.joinedDateText) console.log(`criado em: ${channel.joinedDateText}`);
+  if (channel.country) console.log(`país: ${channel.country}`);
+  if (channel.links.length > 0) console.log(`links: ${channel.links.map(l => l.url).join(', ')}`);
+  if (channel.availableTabs.length > 0) console.log(`abas: ${channel.availableTabs.join(', ')}`);
+  if (channel.description) console.log(`descrição: ${channel.description.slice(0, 160).replace(/\n/g, ' ')}...`);
+  console.log(`url: ${channel.url}\n`);
+
+  const fmtLength = (s?: number): string => s !== undefined
+    ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+    : '?';
+
+  if (tabs.includes('videos')) {
+    console.log(`— vídeos (${channel.videos.length}${sort !== 'latest' ? `, ordenado por ${sort}` : ''}) —`);
+    channel.videos.forEach((v, i) => {
+      const views = v.viewCount !== undefined ? ` | ${v.viewCount.toLocaleString('pt-BR')} views` : '';
+      const pub = v.publishedText ? ` | ${v.publishedText}` : '';
+      console.log(`${String(i + 1).padStart(3)}. [${fmtLength(v.lengthSeconds)}] ${v.title}${views}${pub}`);
+    });
+    console.log();
+  }
+  if (tabs.includes('shorts')) {
+    console.log(`— shorts (${channel.shorts.length}) —`);
+    channel.shorts.forEach((s, i) => {
+      const views = s.viewCount !== undefined ? ` | ${s.viewCount.toLocaleString('pt-BR')} views` : '';
+      console.log(`${String(i + 1).padStart(3)}. ${s.title}${views}`);
+      console.log(`     ${s.url}`);
+    });
+    console.log();
+  }
+  if (tabs.includes('live')) {
+    console.log(`— lives (${channel.lives.length}) —`);
+    channel.lives.forEach((v, i) => {
+      const status = v.isLive ? 'AO VIVO' : 'encerrada';
+      const views = v.viewCount !== undefined ? ` | ${v.viewCount.toLocaleString('pt-BR')} views` : '';
+      console.log(`${String(i + 1).padStart(3)}. [${status}] ${v.title}${views}`);
+      console.log(`     ${v.url}`);
+    });
+  }
+}
+
 function help(): void {
   console.log(`ytphoenix — YouTube downloader (zero dependências, ESM + CommonJS)
 
@@ -369,6 +440,11 @@ comandos:
   formats <url>     lista de formatos (itags)
   search <query>    busca vídeos (-n limite, default 10)
   playlist <url>    lista vídeos da playlist (-n limite)
+  channel <canal>   stalk de canal: metadados + vídeos/shorts/lives
+      --tab <aba>   só uma aba: videos | shorts | live
+      --sort <ordem>  ordenação da aba vídeos: latest | popular | oldest
+      --json        saída em JSON (todos os campos)
+      -n <limite>   máximo de itens por aba (default 10)
   subs <url>        legendas (-l lang, --srt, -o arquivo)
   live <url>        grava live em MPEG-TS (-o arquivo, --variants lista qualidades)
 
@@ -385,6 +461,7 @@ try {
     case 'formats': await cmdFormats(args); break;
     case 'search': await cmdSearch(args); break;
     case 'playlist': await cmdPlaylist(args); break;
+    case 'channel': await cmdChannel(args); break;
     case 'subs': await cmdSubs(args); break;
     case 'live': await cmdLive(args); break;
     case 'doctor': await cmdDoctor(); break;

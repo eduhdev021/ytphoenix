@@ -149,6 +149,28 @@ export class InnerTube {
     );
   }
 
+  /**
+   * POST /navigation/resolve_url (WEB) — resolve @handle, /c/nome ou URL de
+   * canal no `browseId` (UC...) + `params` da aba inicial.
+   */
+  resolveUrl(
+    url: string,
+    visitorData: string | undefined,
+    signal?: AbortSignal,
+  ): Promise<Record<string, unknown>> {
+    return postJson(
+      this.fetch,
+      `${YOUTUBE_ORIGIN}/youtubei/v1/navigation/resolve_url?prettyPrint=false`,
+      this.#headers(CLIENTS.web, visitorData),
+      {
+        context: this.#webContext(visitorData),
+        url,
+      },
+      'resolve_url do YouTube',
+      signal,
+    );
+  }
+
   /** POST /browse (WEB) — playlist (`browseId: VL...`) ou continuation. */
   browse(
     request: { playlistId: string } | { continuation: string },
@@ -168,6 +190,32 @@ export class InnerTube {
         ...body,
       },
       'browse do YouTube',
+      signal,
+    );
+  }
+
+  /**
+   * POST /browse (WEB) — canal: `browseId: UC...` com `params` da aba
+   * (home/vídeos/shorts/lives/playlists) ou continuation de paginação.
+   */
+  browseChannel(
+    request: { browseId: string; params?: string } | { continuation: string },
+    visitorData: string | undefined,
+    signal?: AbortSignal,
+  ): Promise<Record<string, unknown>> {
+    const body =
+      'browseId' in request
+        ? { browseId: request.browseId, params: request.params }
+        : { continuation: request.continuation };
+    return postJson(
+      this.fetch,
+      `${YOUTUBE_ORIGIN}/youtubei/v1/browse?prettyPrint=false`,
+      this.#headers(CLIENTS.web, visitorData),
+      {
+        context: this.#webContext(visitorData),
+        ...body,
+      },
+      'browse de canal do YouTube',
       signal,
     );
   }

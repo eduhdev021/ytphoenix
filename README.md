@@ -32,6 +32,7 @@ O YouTube muda o player, a ofuscação e os limites de taxa **várias vezes por 
 | MP3 / clipe | ✅ `-x` / `--download-sections` | ❌ | ✅ `--mp3` / `--clip ini,dur` |
 | Lives (HLS) | ✅ | ✅ | ✅ async iterator |
 | Busca / playlists / legendas | ✅ | ✅ | ✅ inclusive autocomplete |
+| **Stalk de canal** | ✅ | ❌ | ✅ **metadados + vídeos/shorts/lives com paginação** |
 | Termux (Android) | ⚠️ binário pesado | ✅ | ✅ **detecção de ambiente + paths nativos** |
 | Diagnóstico | ⚠️ `--verbose` | ❌ | ✅ `ytphoenix doctor` |
 | Dependências | Python + libs | 0 | **0** (só Node ≥ 20) |
@@ -79,6 +80,20 @@ await ytdl.clip(url, { start: 60, duration: 30 });
 // cliente fixo da instância (nunca troca sozinho)
 console.log(ytdl.client);
 
+// stalk de canal: metadados + vídeos/shorts/lives com paginação
+const canal = await ytdl.getChannel('@NASA', { limit: 15 });
+console.log(canal.name, canal.subscriberText, canal.joinedDateText);
+console.log(canal.videos[0]);          // { title, viewCount, publishedText... }
+console.log(canal.shorts.length, 'shorts');
+console.log(canal.lives.filter(v => v.isLive)); // transmitindo agora
+
+// só uma aba, ordenada por views
+const populares = await ytdl.getChannel('@NASA', {
+  tabs: ['videos'],
+  sort: 'popular',                     // latest | popular | oldest
+  limit: 30,
+});
+
 // diagnóstico completo
 console.log(await ytdl.doctor());
 ```
@@ -94,6 +109,10 @@ ytphoenix info <url>                          # metadados do vídeo
 ytphoenix formats <url>                       # lista de formatos (itags)
 ytphoenix search "termo" -n 20                # busca vídeos
 ytphoenix playlist <url>                      # lista vídeos da playlist
+ytphoenix channel @NASA                       # stalk: metadados + vídeos/shorts/lives
+ytphoenix channel @NASA --tab shorts -n 30    # só shorts, 30 itens
+ytphoenix channel @NASA --sort popular        # vídeos por ordem de views
+ytphoenix channel @NASA --json                # saída JSON completa
 ytphoenix subs <url> -l pt --srt              # legendas (VTT/SRT)
 ytphoenix live <url-da-live> -o live.ts       # grava live em MPEG-TS (--variants: qualidades)
 ytphoenix clients [--client tv]               # identidades + teste ao vivo

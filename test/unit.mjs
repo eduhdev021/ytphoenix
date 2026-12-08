@@ -63,7 +63,7 @@ ok(() => {
   const missing = names.filter(n => !(n in esm));
   assert.deepEqual(missing, [], 'faltando: ' + missing.join(','));
   assert.equal(typeof esm.default, 'function');
-  assert.equal(esm.version, '2.0.1');
+  assert.equal(esm.version, '2.1.0');
 }, 'export surface = nomes do módulo original');
 
 ok(() => {
@@ -112,7 +112,7 @@ ok(() => {
   const missing = names.filter(n => !(n in cjs));
   assert.deepEqual(missing, [], 'faltando no CJS: ' + missing.join(','));
   assert.equal(typeof cjs.default, 'function', 'default export é função');
-  assert.equal(cjs.version, '2.0.1');
+  assert.equal(cjs.version, '2.1.0');
   assert.equal(new cjs.Ytdl({ client: 'web_creator' }).client, 'web_creator');
 }, 'require() CJS: mesmos exports, mesmo comportamento');
 
@@ -123,5 +123,40 @@ ok(() => {
   assert.equal(pkg.exports['.'].require, './dist/cjs/src/index.js');
   assert.equal(pkg.main, 'dist/cjs/src/index.js');
 }, 'package.json exports map dual');
+
+// --- stalk de canal: exports e parse de input (sem rede) ---
+const discovery = await import('../dist/esm/src/discovery.js');
+
+ok(() => {
+  assert.ok(typeof esm.getChannelFn === 'function', 'getChannelFn exportada');
+  assert.ok(typeof esm.Ytdl.prototype.getChannel === 'function', 'método getChannel na classe');
+}, 'stalk: getChannel/getChannelFn exportados (ESM)');
+
+ok(() => {
+  const cjs = require('../dist/cjs/src/index.js');
+  assert.ok(typeof cjs.getChannelFn === 'function', 'getChannelFn no CJS');
+  assert.ok(typeof new cjs.Ytdl().getChannel === 'function', 'método getChannel no CJS');
+}, 'stalk: exports no CJS');
+
+ok(() => {
+  const { parseChannelInput } = discovery;
+  assert.equal(parseChannelInput('UCLA_DiR1FfKNvjuUpBHmylQ').isChannel, true);
+  assert.equal(parseChannelInput('UCLA_DiR1FfKNvjuUpBHmylQ').url, 'https://www.youtube.com/channel/UCLA_DiR1FfKNvjuUpBHmylQ');
+  assert.equal(parseChannelInput('@NASA').isChannel, true);
+  assert.equal(parseChannelInput('@NASA').url, 'https://www.youtube.com/@NASA');
+  assert.equal(parseChannelInput('https://www.youtube.com/@NASA/videos').isChannel, true);
+  assert.equal(parseChannelInput('https://www.youtube.com/@NASA/videos').url, 'https://www.youtube.com/@NASA/videos');
+  assert.equal(parseChannelInput('youtube.com/c/NASA').isChannel, true);
+  assert.equal(parseChannelInput('https://www.youtube.com/user/nasa').isChannel, true);
+  assert.equal(parseChannelInput('https://m.youtube.com/@NASA?si=abc').isChannel, true);
+  assert.equal(parseChannelInput('https://vimeo.com/x').isChannel, false);
+  assert.equal(parseChannelInput('https://www.youtube.com/watch?v=aqz-KE-bpKQ').isChannel, false);
+  assert.equal(parseChannelInput('qualquer texto').isChannel, false);
+}, 'stalk: parseChannelInput aceita UC/@/c/user/URL e rejeita o resto');
+
+ok(() => {
+  // vídeo NÃO pode virar canal: watch/shorts/watch?v= são URLs de vídeo
+  assert.equal(discovery.parseChannelInput('https://www.youtube.com/shorts/aqz-KE-bpKQ').isChannel, false);
+}, 'stalk: URL de shorts de VÍDEO não é canal');
 
 console.log(`\n${process.exitCode ? '>>> FALHAS <<<' : `>>> ${passed} testes OK <<<`}`);

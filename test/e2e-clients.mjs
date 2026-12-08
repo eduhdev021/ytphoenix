@@ -62,5 +62,35 @@ const envInst = new (require('../dist/cjs/src/index.js').Ytdl)();
 ok(envInst.client === 'web_creator', 'YTDL_CLIENT=web_creator aplicado');
 delete process.env.YTDL_CLIENT;
 
+// 7) stalk de canal: metadados + abas (getChannel)
+const chInst = new Ytdl({ client: 'tv' });
+const channel = await chInst.getChannel('@NASA', { tabs: ['videos', 'shorts', 'live'], limit: 5 });
+ok(channel.name === 'NASA', `stalk: nome do canal (${channel.name})`);
+ok(/^UC/u.test(channel.id), `stalk: browseId resolvido (${channel.id})`);
+ok(channel.subscriberCount !== undefined && channel.subscriberCount > 1e6, `stalk: inscritos (${channel.subscriberText})`);
+ok(channel.videoCount !== undefined && channel.videoCount > 100, `stalk: contagem de vídeos (${channel.videoCountText})`);
+ok(channel.videos.length >= 3, `stalk: ${channel.videos.length} vídeos listados`);
+ok(channel.videos.every(v => /^[\w-]{11}$/.test(v.id)), 'stalk: IDs de vídeo válidos');
+ok(channel.shorts.length >= 3, `stalk: ${channel.shorts.length} shorts listados`);
+ok(channel.shorts.every(s => s.url.includes('/shorts/')), 'stalk: URLs de shorts');
+ok(channel.lives.length >= 1, `stalk: ${channel.lives.length} lives`);
+ok(channel.lives.some(v => v.isLive === true), 'stalk: detecta live AO VIVO');
+ok(channel.joinedDateText !== undefined, `stalk: data de criação (${channel.joinedDateText})`);
+ok(Array.isArray(channel.links) && channel.links.length > 0, `stalk: ${channel.links.length} links externos`);
+ok(channel.verified === true, 'stalk: selo de verificado');
+
+// 8) stalk com URL completa, UC cru e sort popular
+const byUrl = await chInst.getChannel('https://www.youtube.com/@NASA/videos', { tabs: ['videos'], limit: 3 });
+ok(byUrl.id === channel.id, 'stalk: URL completa com /videos resolve o mesmo canal');
+const byId = await chInst.getChannel(channel.id, { tabs: ['videos'], limit: 3 });
+ok(byId.id === channel.id, 'stalk: UC... cru resolve o mesmo canal');
+const popular = await chInst.getChannel('@NASA', { tabs: ['videos'], sort: 'popular', limit: 5 });
+ok(popular.videos.length === 5, `stalk: sort=popular lista ${popular.videos.length} vídeos`);
+const popularViews = popular.videos.map(v => v.viewCount ?? 0);
+ok(
+  popularViews.every((v, i) => i === 0 || popularViews[i - 1] >= v),
+  `stalk: sort=popular em ordem decrescente de views (${popularViews.slice(0, 3).join(', ')}...)`,
+);
+
 console.log(`\n${failures ? `>>> ${failures} FALHAS <<<` : '>>> E2E CLIENTES COMPLETO <<<'}`);
 process.exit(failures ? 1 : 0);

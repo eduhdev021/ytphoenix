@@ -41,6 +41,7 @@ Env vars:
 | `search(query, {limit})` | `SearchVideo[]` | busca (paginação automática) |
 | `searchPlaylists(query)` | `PlaylistSummary[]` | busca de playlists |
 | `getPlaylist(idOrUrl, {limit})` | `PlaylistInfo` | playlist completa |
+| `getChannel(idOrUrl, {tabs, sort, limit})` | `ChannelInfo` | **stalk de canal**: metadados + vídeos/shorts/lives com paginação |
 | `getSuggestions(query)` | `string[]` | autocomplete |
 | `getCaptions(link, {lang, format})` | `string` | legendas — `format`: `CaptionFormat.Vtt\|Srv3\|Json3` |
 | `getCaptionsSrt(link, {lang})` | `string` | legendas convertidas para SRT |
@@ -116,6 +117,40 @@ interface FfmpegResult {
 }
 
 
+
+## Stalk de canal (`getChannel`)
+
+```ts
+const canal = await ytdl.getChannel('@NASA', {
+  tabs: ['videos', 'shorts', 'live'], // default: as três
+  sort: 'latest',                     // latest | popular | oldest (aba vídeos)
+  limit: 30,                          // máximo de itens POR ABA (paginação automática)
+});
+
+canal.name;              // 'NASA'
+canal.handle;            // '@NASA'
+canal.subscriberCount;   // 15200000
+canal.videoCount;        // 6213
+canal.viewCountText;     // '1,142,935,534 views'
+canal.joinedDateText;    // 'Joined Jun 3, 2008'
+canal.country;           // 'United States' (quando o canal informa)
+canal.verified;          // true
+canal.links;             // [{ title: 'nasa.gov', url: 'nasa.gov' }, ...]
+canal.availableTabs;     // ['Home', 'Videos', 'Shorts', 'Live', ...]
+canal.videos;            // ChannelVideo[]: { id, url, title, lengthSeconds, viewCount, publishedText, isLive, thumbnails }
+canal.shorts;            // ChannelShort[]: { id, url, title, viewCount, thumbnails }
+canal.lives;             // ChannelVideo[] (isLive=true ⇒ transmitindo agora)
+```
+
+Aceita `@handle`, `UC...` cru, `/c/nome`, `/user/nome` ou URL completa
+(`/@NASA/videos`, `/channel/UC.../streams`…). Exige rede; em IP de datacenter
+usa o cookie da instância (`YTDL_COOKIE_FILE`) automaticamente.
+
+CLI equivalente:
+
+```bash
+ytphoenix channel @NASA -n 20 --sort popular --json
+```
 
 ## Erros
 

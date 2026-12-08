@@ -37,11 +37,17 @@ import {
 import { downloadFromInfo as downloadInfoImpl } from './download.js';
 import { chooseFormat as choose, filterFormats as filterBy } from './formats.js';
 import {
+  getChannel as fetchChannel,
   getSuggestions as fetchSuggestions,
   getPlaylist as fetchPlaylist,
   parsePlaylistId,
   searchPlaylists as fetchSearchPlaylists,
   searchVideos as fetchSearchVideos,
+  type ChannelInfo,
+  type ChannelShort,
+  type ChannelSort,
+  type ChannelTab,
+  type ChannelVideo,
   type PlaylistInfo,
   type PlaylistSummary,
   type SearchVideo,
@@ -77,6 +83,11 @@ import type {
 
 export type {
   CaptionTrackInfo,
+  ChannelInfo,
+  ChannelShort,
+  ChannelSort,
+  ChannelTab,
+  ChannelVideo,
   ChooseFormatOptions,
   DownloadOptions,
   HlsVariant,
@@ -195,6 +206,24 @@ export class Ytdl {
   /** Playlist completa por ID ou URL (todos os vídeos, com paginação). */
   async getPlaylist(idOrUrl: string, options?: { limit?: number; signal?: AbortSignal }): Promise<PlaylistInfo> {
     return fetchPlaylist(this.#innertube, idOrUrl, options);
+  }
+
+  /**
+   * Stalk de canal: metadados completos (nome, @handle, inscritos, views
+   * totais, país, data de criação, links) + vídeos, shorts e lives com
+   * paginação automática. Aceita `UC...`, `@handle`, `/c/nome`, `/user/nome`
+   * ou URL completa (com ou sem `/videos`, `/shorts`, `/streams`).
+   */
+  async getChannel(
+    idOrUrl: string,
+    options?: {
+      tabs?: readonly ChannelTab[];
+      sort?: ChannelSort;
+      limit?: number;
+      signal?: AbortSignal;
+    },
+  ): Promise<ChannelInfo> {
+    return fetchChannel(this.#innertube, idOrUrl, options);
   }
 
   /** Sugestões de autocomplete. */
@@ -326,6 +355,15 @@ export const searchPlaylistsFn = (query: string, options?: { limit?: number; sig
   defaultInstance.searchPlaylists(query, options);
 export const getPlaylistFn = (idOrUrl: string, options?: { limit?: number; signal?: AbortSignal }): Promise<PlaylistInfo> =>
   defaultInstance.getPlaylist(idOrUrl, options);
+export const getChannelFn = (
+  idOrUrl: string,
+  options?: {
+    tabs?: readonly ChannelTab[];
+    sort?: ChannelSort;
+    limit?: number;
+    signal?: AbortSignal;
+  },
+): Promise<ChannelInfo> => defaultInstance.getChannel(idOrUrl, options);
 export const getSuggestionsFn = (query: string, signal?: AbortSignal): Promise<string[]> =>
   defaultInstance.getSuggestions(query, signal);
 export const getCaptions = (
@@ -357,6 +395,6 @@ export const validateURL = (link: string): boolean => {
 export const getURLVideoID = (link: string): string => extractVideoID(link);
 export const getVideoID = (link: string): string => extractVideoID(link);
 export const validateID = (id: string): boolean => /^[\w-]{11}$/.test(id);
-export const version = '2.0.1';
+export const version = '2.1.0';
 export { ytdl as download };
 export type { AudioOptions, ClipOptions, FfmpegResult, MuxOptions };

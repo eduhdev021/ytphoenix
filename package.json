@@ -1,6 +1,6 @@
 {
   "name": "ytphoenix",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "YouTube downloader em TypeScript puro (zero deps): escolha de cliente InnerTube (tv/web_creator/mweb...), solver auto-adaptativo, download paralelo com memória constante, ffmpeg integrado (mux/MP3/clipe), suporte a Termux — ESM e CommonJS",
   "type": "module",
   "main": "dist/cjs/src/index.js",
