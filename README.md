@@ -1,0 +1,145 @@
+<div align="center">
+
+# 🔥 ytphoenix
+
+**Downloader do YouTube que renasce das cinzas quando o YouTube muda as regras.**
+
+TypeScript puro · zero dependências em runtime · rotação automática de clientes ·
+solver auto-adaptativo · download paralelo · ffmpeg integrado · funciona no Termux
+
+[![Node](https://img.shields.io/badge/node-%E2%89%A520-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](tsconfig.json)
+
+**README:** [🇧🇷 Português](#-ytphoenix) · [🇺🇸 English](README.en.md)
+
+</div>
+
+---
+
+## Por que o ytphoenix?
+
+O YouTube muda o player, a ofuscação e os limites de taxa **várias vezes por semana**. Ferramentas como o yt-dlp reagem com update de código — você fica preso até sair versão nova. O ytphoenix reage **em runtime**:
+
+| Recurso | yt-dlp | ytdl-core | ytphoenix |
+| --- | --- | --- | --- |
+| Adaptação a mudanças do player | ⚠️ update manual | ❌ quebra | ✅ **solver comportamental em camadas** |
+| Throttle/bloqueio por IP | ⚠️ `--cookies`, retries | ❌ | ✅ **rotação automática de clientes InnerTube** |
+| Download paralelo (mesmo formato) | ⚠️ só fragmentos HLS | ❌ | ✅ N conexões, **memória constante** |
+| Mux vídeo+áudio | ✅ (fila por padrão) | ❌ | ✅ **downloads sobrepostos** + stream copy |
+| MP3 / clipe | ✅ `-x` / `--download-sections` | ❌ | ✅ `--mp3` / `--clip ini,dur` |
+| Lives (HLS) | ✅ | ✅ | ✅ async iterator |
+| Busca / playlists / legendas | ✅ | ✅ | ✅ inclusive autocomplete |
+| Termux (Android) | ⚠️ binário pesado | ✅ | ✅ **detecção de ambiente + paths nativos** |
+| Diagnóstico | ⚠️ `--verbose` | ❌ | ✅ `ytphoenix doctor` |
+| Dependências | Python + libs | 0 | **0** (só Node ≥ 20) |
+
+> **Cookie:** em IP de datacenter o YouTube exige sessão logada. Exporte seus cookies (`SAPISID`) para `cookies.txt` (formato Netscape) e use `YTDL_COOKIE_FILE`. Em IP residencial funciona sem.
+
+## Instalação
+
+```bash
+# direto do repo
+git clone https://github.com/eduhdev021/ytphoenix.git
+cd ytphoenix
+npm install        # só devDependencies (typescript)
+npm run build
+
+# usar a CLI global
+npm link
+ytphoenix doctor
+```
+
+## Uso rápido
+
+```js
+import { Ytdl } from 'ytphoenix';
+
+const ytdl = new Ytdl();                    // rotação de clientes ATIVA por padrão
+const info = await ytdl.getInfo('https://www.youtube.com/watch?v=...');
+
+// stream clássico
+ytdl.download(url).pipe(fs.createWriteStream('video.mp4'));
+
+// paralelo (memória constante — não estoura RAM em vídeos grandes)
+ytdl.downloadFromInfo(info, { parallel: 8 });
+
+// mux 1080p: vídeo e áudio baixados AO MESMO TEMPO + ffmpeg stream copy
+await ytdl.mux(url, { output: 'filme.mp4', parallel: 4 });
+
+// MP3 / m4a / opus / wav / flac
+await ytdl.audio(url, { format: 'mp3', bitrate: '192k' });
+
+// clipe de 30s a partir de 1:00, sem recodificar
+await ytdl.clip(url, { start: 60, duration: 30 });
+
+// saúde do pool de clientes (anti-throttle)
+console.log(ytdl.rotationReport());
+
+// diagnóstico completo
+console.log(await ytdl.doctor());
+```
+
+### CLI
+
+```text
+ytphoenix download <url> -o video.mp4 -p 8    # paralelo com 8 conexões
+ytphoenix download <url> -m                   # mux vídeo+áudio (ffmpeg)
+ytphoenix download <url> --mp3                # extrai áudio
+ytphoenix download <url> --clip 60,30         # clipe 30s @1:00
+ytphoenix info|formats|search|playlist|subs|live <alvo>
+ytphoenix rotation [--clients tv,web_creator] # pool de clientes + teste ao vivo
+ytphoenix doctor                              # diagnóstico completo
+```
+
+### Como a rotação anti-throttle funciona
+
+O YouTube limita por **IP + cliente + sessão**. O ytphoenix mantém um pool de identidades InnerTube validadas ao vivo (TV Samsung, Studio, mobile web…) com **score de saúde**: sucesso com boa velocidade sobe, 403/429 derruba, falha seguida ativa cooldown. Quando um cliente esfria, o próximo assume — automaticamente, no meio do download.
+
+```js
+const ytdl = new Ytdl({ rotation: { cooldownMs: 3 * 60_000 } }); // customizar
+// ou desligar: new Ytdl({ rotation: false })
+```
+
+### Como a auto-adaptação do player funciona
+
+O YouTube renomeia funções e troca a ofuscação do `base.js` a cada update (vimos `Ka/La/jx` → dispatchers XOR → `Ja/qf` numa semana). O ytphoenix **não caça nomes**: roda o player atual numa sandbox `vm`, acha a classe de URL **por estrutura** (prototype `set`/`get`/`clone` + 1 método extra) e **valida comportamentalmente** que o construtor resolve o parâmetro `n`. Quando o YouTube renomear de novo, o ytphoenix acha sozinho. Detalhes em [`docs/`](docs/).
+
+## Termux (Android)
+
+```bash
+pkg install nodejs ffmpeg
+git clone https://github.com/eduhdev021/ytphoenix.git && cd ytphoenix
+npm install && npm run build
+node dist/bin/ytdl.js download "URL" -m -o ~/storage/downloads/filme.mp4
+```
+
+O ytphoenix detecta o Termux sozinho: usa `$PREFIX/tmp`, acha o ffmpeg em `$PREFIX/bin`, e o `doctor` mostra o storage compartilhado.
+
+## Documentação
+
+- [`docs/architecture.md`](docs/architecture.md) — arquitetura em camadas, fluxo InnerTube, sandbox do base.js
+- [`docs/rotation.md`](docs/rotation.md) — rotação de clientes, scores, cooldown, throttle
+- [`docs/termux.md`](docs/termux.md) — instalação e uso no Android/Termux
+- [`docs/api.md`](docs/api.md) — referência da API completa
+- [`examples/`](examples/) — snippets prontos (busca, playlist, live, MP3, mux…)
+
+## Testes
+
+```bash
+npm test              # unit (sem rede): rotação, throttle, ambiente
+npm run test:e2e      # rede real: getInfo, download, mux, MP3, clipe (precisa cookies.txt)
+npm run test:e2e:rotation  # rede real: pool, fallback, penalização
+```
+
+## Limitações (honestas)
+
+- O throttle **por IP** (comum em datacenter) não é quebrável por nenhum cliente — a rotação reduz a superfície de bloqueio, mas IP residencial/proxy é o que resolve de verdade.
+- O YouTube pode exigir PO token para alguns clientes a qualquer momento; o pool reage caindo para o próximo cliente.
+- Download de vídeo com DRM não é suportado (e não será).
+
+## Licença
+
+[MIT](LICENSE) © Eduh Develop
+
+> ⚠️ **Uso responsável:** baixe apenas conteúdo próprio ou permitido. Respeite os Termos de Serviço do YouTube e os direitos autorais.

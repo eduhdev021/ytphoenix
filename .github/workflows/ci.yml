@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm install
+      - run: npm run build
+      - run: npm test
+      # E2E (rede real) exige cookies; roda apenas quando o segredo existe
+      - name: E2E (com cookie)
+        if: ${{ env.YTDL_COOKIE_FILE != '' }}
+        run: npm run test:e2e
+        env:
+          YTDL_COOKIE_FILE: ${{ secrets.YTDL_COOKIE_FILE }}
+        continue-on-error: true
