@@ -1,6 +1,6 @@
 {
   "name": "ytphoenix",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "YouTube downloader em TypeScript puro (zero deps): escolha de cliente InnerTube (tv/web_creator/mweb...), solver auto-adaptativo, download paralelo com memória constante, ffmpeg integrado (mux/MP3/clipe), suporte a Termux — ESM e CommonJS",
   "type": "module",
   "main": "dist/cjs/src/index.js",
@@ -29,7 +29,9 @@
     "test": "node test/unit.mjs",
     "test:e2e": "node test/e2e.mjs && node test/e2e-v2.mjs && node test/e2e-v21.mjs",
     "test:e2e:clients": "node test/e2e-clients.mjs",
-    "doctor": "node dist/esm/bin/ytdl.js doctor"
+    "doctor": "node dist/esm/bin/ytdl.js doctor",
+    "audit:docs": "node scripts/audit-docs.mjs",
+    "benchmark": "node scripts/benchmark.mjs"
   },
   "engines": {
     "node": ">=20"

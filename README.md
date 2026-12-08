@@ -90,7 +90,12 @@ ytphoenix download <url> -o video.mp4 -p 8    # paralelo com 8 conexões
 ytphoenix download <url> -m                   # mux vídeo+áudio (ffmpeg)
 ytphoenix download <url> --mp3                # extrai áudio
 ytphoenix download <url> --clip 60,30         # clipe 30s @1:00
-ytphoenix info|formats|search|playlist|subs|live <alvo>
+ytphoenix info <url>                          # metadados do vídeo
+ytphoenix formats <url>                       # lista de formatos (itags)
+ytphoenix search "termo" -n 20                # busca vídeos
+ytphoenix playlist <url>                      # lista vídeos da playlist
+ytphoenix subs <url> -l pt --srt              # legendas (VTT/SRT)
+ytphoenix live <url-da-live> -o live.ts       # grava live em MPEG-TS (--variants: qualidades)
 ytphoenix clients [--client tv]               # identidades + teste ao vivo
 ytphoenix doctor                              # diagnóstico completo
 ```
@@ -125,6 +130,7 @@ O ytphoenix detecta o Termux sozinho: usa `$PREFIX/tmp`, acha o ffmpeg em `$PREF
 
 - [`docs/architecture.md`](docs/architecture.md) — arquitetura em camadas, fluxo InnerTube, sandbox do base.js
 - [`docs/clients.md`](docs/clients.md) — identidades InnerTube: como escolher, quando trocar
+- [`docs/benchmark.md`](docs/benchmark.md) — velocidade medida: sequencial vs paralelo, a curva em U do `parallel`, cliente `android` em IP residencial
 - [`docs/termux.md`](docs/termux.md) — instalação e uso no Android/Termux
 - [`docs/api.md`](docs/api.md) — referência da API completa
 - [`examples/`](examples/) — snippets prontos (busca, playlist, live, MP3, mux…)

@@ -206,7 +206,8 @@ export class InnerTube {
       'User-Agent': client.userAgent,
       'X-YouTube-Client-Name': String(client.nameId),
       'X-YouTube-Client-Version': client.version,
-      Origin: client.origin,
+      // app nativo não é browser: sem Origin/Referer (ANDROID rejeita com 400)
+      ...(client.isNativeApp ? {} : { Origin: client.origin }),
       ...(visitorData ? { 'X-Goog-Visitor-Id': visitorData } : {}),
       ...authHeaders,
     };

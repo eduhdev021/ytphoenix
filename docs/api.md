@@ -19,7 +19,14 @@ new Ytdl(options?: YtdlOptions)
 | `fetch` | `typeof fetch` | global | injeta fetch custom (proxy!) |
 | `timeoutMs` | `number` | 30000 | timeout por requisição/chunk |
 
-Env de cookie: `YTDL_COOKIE` (header) ou `YTDL_COOKIE_FILE` (arquivo Netscape). Env de cliente: `YTDL_CLIENT`.
+Env vars:
+
+| Var | Uso |
+| --- | --- |
+| `YTDL_COOKIE` | header `Cookie:` pronto (sessão logada) |
+| `YTDL_COOKIE_FILE` | caminho de arquivo Netscape |
+| `YTDL_CLIENT` | cliente default da instância (`tv`, `web_creator`…) |
+| `YTDL_FFMPEG_PATH` | caminho do binário ffmpeg (ex.: Termux: `$PREFIX/bin/ffmpeg`) |
 
 ### Métodos
 
@@ -35,38 +42,52 @@ Env de cookie: `YTDL_COOKIE` (header) ou `YTDL_COOKIE_FILE` (arquivo Netscape). 
 | `searchPlaylists(query)` | `PlaylistSummary[]` | busca de playlists |
 | `getPlaylist(idOrUrl, {limit})` | `PlaylistInfo` | playlist completa |
 | `getSuggestions(query)` | `string[]` | autocomplete |
-| `getCaptions(link, {lang, format})` | `string` | legendas (vtt/srv3/json3/srt) |
+| `getCaptions(link, {lang, format})` | `string` | legendas — `format`: `CaptionFormat.Vtt\|Srv3\|Json3` |
+| `getCaptionsSrt(link, {lang})` | `string` | legendas convertidas para SRT |
+| `getCaptionEvents(link, {lang})` | `{start, duration, text}[]` | eventos com timing (json3) |
 | `getLiveVariants(link)` | `HlsVariant[]` | qualidades de uma live |
 | `readLive(link, opts)` | `AsyncGenerator<Uint8Array>` | bytes MPEG-TS da live |
 | `doctor()` | `object` | diagnóstico: player (camadas), ffmpeg, cookie, cliente, ambiente |
 | `client` | `string` (getter) | identidade fixa desta instância |
 
-### `DownloadOptions`
+### `DownloadOptions` (herda `ChooseFormatOptions`)
 
 | Opção | Default | Descrição |
 | --- | --- | --- |
-| `parallel` | 1 | conexões (›1 ativa paralelo com memória constante) |
-| `quality` | `highest` | `highest\|lowest\|highestaudio\|highestvideo\|itag` |
-| `filter` | — | `video\|videoonly\|audio\|audioonly\|videoandaudio` |
-| `range` | — | `{start, end}` bytes |
-| `onProgress` | — | `{chunkBytes, downloaded, total}` |
-| `retries` | 3 | por erro transitório (403/429 refaz URL) |
-| `dlChunkSize` | 10 MiB | chunk do modo sequencial |
+| `quality` | `highest` | `highest\|lowest\|highestaudio\|highestvideo\|<itag>` |
+| `filter` | — | `video\|videoonly\|audio\|audioonly\|videoandaudio` ou predicado |
+| `format` | — | formato exato (vence quality/filter) |
+| `range` | — | `{start, end}` bytes (partial download) |
+| `dlChunkSize` | 10 MiB | chunk ranged do modo sequencial |
+| `highWaterMark` | 512 KiB | backpressure do stream de saída |
 
 ### `MuxOptions` / `AudioOptions` / `ClipOptions`
 
-`mux`: `{ output, parallel, video?, audio?, start?, duration?, metadata?, onProgress, signal }`
-`audio`: `{ output, format: 'mp3'|'m4a'|'opus'|'wav'|'flac', bitrate, parallel, ... }`
-`clip`: `{ output, start, duration, parallel, ... }`
+`mux`: `{ output, parallel: 4, video?: ChooseFormatOptions, audio?: ChooseFormatOptions, start?, duration?, metadata?, onProgress, signal }`
+`audio`: `{ output, format: 'mp3'|'m4a'|'opus'|'wav'|'flac', bitrate?, parallel, start?, duration?, metadata?, onProgress, signal }`
+`clip`: `{ output, start, duration, parallel, onProgress, signal }`
+
+Downloads internos usam `retries: 3` por padrão (403/429 refazem a URL via
+`getInfo` antes de retomar). `parallel` máximo: 16 conexões.
 
 ## Standalone (estilo ytdl-core)
 
 ```js
 import {
-  ytdl, getInfo, chooseFormat, downloadFromInfo, search, getPlaylist,
-  mux, audio, clip, doctor, validateURL, getVideoID,
+  ytdl, getInfo, chooseFormat, filterFormats, downloadFromInfo,
+  search, searchPlaylistsFn, getPlaylistFn, getSuggestionsFn,
+  getCaptions, getCaptionsSrt, getLiveVariants, readLive,
+  mux, audio, clip, doctor,
+  validateURL, validateID, getURLVideoID, getVideoID,
+  parsePlaylistIdExport, version, Ytdl, YtdlError, CaptionFormat,
+  detectEnvironment, download,
 } from 'ytphoenix';
 ```
+
+`validateID(id)` testa o padrão de ID de 11 caracteres `[\w-]{11}`; `getURLVideoID`/`getVideoID`
+extraem o ID de qualquer forma de URL; `CaptionFormat` é o enum
+`Vtt|Srv3|Json3`; `detectEnvironment()` detecta Termux/ffmpeg locais;
+`version` é a versão do pacote.
 
 ## Clientes InnerTube
 

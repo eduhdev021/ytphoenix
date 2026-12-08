@@ -17,15 +17,15 @@ Testadas ao vivo (dez/2026, IP de datacenter + cookie logado):
 
 | Identidade | clientName | nameId | Estado ao vivo | Uso |
 | --- | --- | --- | --- | --- |
-| `tv` | TVHTML5 (Samsung Tizen) | 7 | ✅ 41 formatos com URL direta | **recomendado** (default) |
+| `tv` | TVHTML5 (Samsung Tizen) | 7 | ✅ 42 formatos com URL direta | **recomendado** (default) |
 | `web_creator` | WEB_CREATOR (Studio) | 62 | ✅ 32 formatos com URL direta | exige cookie |
-| `mweb` | MWEB (mobile web) | 2 | ⚠️ formatos cifrados | reserva — depende do decipher |
+| `mweb` | MWEB (mobile web) | 2 | ⚠️ formatos cifrados | reserva — decipher não resolveu no player de dez/2026 |
 | `web_embedded` | WEB_EMBEDDED_PLAYER | 56 | ⚠️ depende do vídeo | reserva |
 | `web` | WEB | 1 | ❌ playback SABR-only | só metadados (interno) |
 | `tv_lg` | TVHTML5 (LG WebOS) | 7 | ❌ "page needs to be reloaded" | não recomendado |
+| `android` | ANDROID (app oficial) | 3 | ⚠️ `LOGIN_REQUIRED` no datacenter | **experimental** — teste no Termux/IP residencial |
 
-`android` e `ios` foram testados e rejeitados (exigem PO token/bind de apk) —
-por isso não estão no pacote.
+`ios` foi testado e rejeitado (bind de conta/attest) e não está no pacote.
 
 ## Como escolher
 
@@ -80,8 +80,19 @@ Troque **por decisão sua, uma vez**, não como reação a bloqueio:
 
 - `tv` parou de entregar URL direta após um update do YouTube → valide com
   `ytphoenix clients` e considere `web_creator`;
-- você tem cookie de uma conta gerenciando o Studio → `web_creator`;
+- você tem cookie de uma conta gerenciando o Studio → `web_creator`
+  (fragilidade: o *download* dele tomou 403 em IP de datacenter no benchmark
+  de dez/2026 — ver [`benchmark.md`](benchmark.md));
 - seu uso é só metadados/busca → qualquer cliente serve.
+
+### `android` (experimental)
+
+O request ANDROID bem-formado é rejeitado com `LOGIN_REQUIRED` em IP de
+datacenter: o app real carrega attestation do Play Services que o datacenter
+não tem. A hipótese é que **no Termux, em IP residencial (Wi-Fi de casa)**,
+seja aceito. Como testar está em [`benchmark.md`](benchmark.md#cliente-android--por-que-só-em-ip-residencial).
+Detalhe técnico: app nativo não envia `Origin` nem `Authorization` de sessão
+WEB — o módulo já trata isso (`isNativeApp` / `acceptsCookie`).
 
 Se a sua instância começou a tomar 403/429/"sign in to confirm", o problema é a
 reputação do **IP** (ou cookie ausente) — trocar de cliente no mesmo IP só

@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.0.1 (2026-12-08) — benchmark, cliente android experimental, fix acceptsCookie
+
+- **benchmark** (`docs/benchmark.md`, `scripts/benchmark.mjs`): sequencial
+  47 MB/s > p=16 38 > p=8 26 > p=4 15 (curva em U — throttle por conexão);
+  recomendação: mantenha `p=1`
+- cliente `android` experimental (nameId 3, app nativo): `LOGIN_REQUIRED` em
+  IP de datacenter (attestation do Play Services); teste no Termux/IP
+  residencial — procedimento em `docs/benchmark.md`
+- **fix**: `Authorization` de sessão WEB era enviada a clientes nativos
+  (`acceptsCookie: false`) → ANDROID respondia 400 INVALID_ARGUMENT; agora
+  respeitado em `info.ts`
+- **fix**: app nativo não envia header `Origin` (novo campo `isNativeApp`)
+- docs: `docs/benchmark.md` novo; `clients.md` com android e recomendações;
+  auditoria automatizada de docs (`scripts/audit-docs.mjs`) — superfície de
+  exports, opções, envs, comandos CLI e métodos 100% cobertos
+- CLI: help atualizado (sem menção a rotação; título ytphoenix)
+
 ## 2.0.0 (2026-12-08) — escolha de cliente + dual ESM/CommonJS
 
 Mudança de filosofia: **sem rotação automática**. O YouTube constrói a

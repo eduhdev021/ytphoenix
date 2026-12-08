@@ -347,9 +347,9 @@ async function cmdLive(args: Args): Promise<void> {
 }
 
 function help(): void {
-  console.log(`ytdl — CLI do ytdl-core-ts (YouTube, zero dependências)
+  console.log(`ytphoenix — YouTube downloader (zero dependências, ESM + CommonJS)
 
-uso: ytdl <comando> [argumentos]
+uso: ytphoenix <comando> [argumentos]
 
 comandos:
   download <url>        baixa vídeo/áudio
@@ -361,7 +361,7 @@ comandos:
       -m                mux vídeo+áudio com ffmpeg (downloads sobrepostos)
       --mp3 [fmt]       extrai áudio: mp3 | m4a | opus | wav | flac
       --clip <ini,dur>  recorta clipe sem recodificar (ex: --clip 10,30)
-  doctor               diagnóstico: player (camadas auto-adaptativas), rotação,
+  doctor               diagnóstico: player (camadas auto-adaptativas), cliente,
                        ffmpeg, cookie, ambiente (Termux) e teste end-to-end
   clients              identidades InnerTube disponíveis + teste ao vivo
       --client <nome>  testa este cliente (default tv / YTDL_CLIENT)

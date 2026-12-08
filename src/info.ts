@@ -86,8 +86,11 @@ export async function resolveInfo(
     if (!client) continue;
     try {
       const player = await loadPlayer(innertube.fetch, { signal: options.signal });
-      const authHeaders = options.cookieAuth ? await options.cookieAuth.headers(client.origin, options.signal) : undefined;
-      const dataSyncId = options.cookieAuth ? await options.cookieAuth.dataSyncId(options.signal) : undefined;
+      // Authorization de sessão WEB é inválida em app nativo (ANDROID → 400);
+      // cookie/visitorData de navegador só entram em clientes que aceitam.
+      const useCookie = options.cookieAuth !== undefined && client.acceptsCookie;
+      const authHeaders = useCookie ? await options.cookieAuth!.headers(client.origin, options.signal) : undefined;
+      const dataSyncId = useCookie ? await options.cookieAuth!.dataSyncId(options.signal) : undefined;
       const visitorData = dataSyncId ?? (await innertube.visitorData(options.signal));
       const response = await innertube.player(
         clientKey,

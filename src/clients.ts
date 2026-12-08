@@ -23,6 +23,8 @@ export interface ClientDefinition {
   readonly userAgent: string;
   readonly context: Readonly<Record<string, string>>;
   readonly origin: string;
+  /** App nativo (ANDROID): não envia Origin/Referer como browsers. */
+  readonly isNativeApp?: boolean;
   /** Precisa do player.js (signatureTimestamp). */
   readonly needsPlayer: boolean;
   /** Aceita cookie de sessão logada. */
@@ -94,6 +96,29 @@ export const CLIENTS: Readonly<Record<string, ClientDefinition>> = {
     origin: 'https://m.youtube.com',
     needsPlayer: true,
     acceptsCookie: true,
+    directUrls: false,
+  },
+  /**
+   * App Android oficial — EXPERIMENTAL. O app nativo não envia Origin/Referer
+   * (não é browser). Historicamente o YouTube exige PO token/attest para
+   * ANDROID em IP de datacenter; a hipótese é que em IP residencial (ex.:
+   * Termux no celular da casa) funcione. Não entra no default.
+   */
+  android: {
+    name: 'ANDROID',
+    nameId: 3,
+    version: '20.10.38',
+    userAgent:
+      'com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip',
+    context: {
+      androidSdkVersion: '34',
+      osName: 'Android',
+      osVersion: '14',
+    },
+    origin: 'https://www.youtube.com',
+    isNativeApp: true,
+    needsPlayer: false,
+    acceptsCookie: false,
     directUrls: false,
   },
   /** Cliente web "puro" — usado só para metadados (playback é SABR-only). */

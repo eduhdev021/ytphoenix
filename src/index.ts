@@ -357,6 +357,6 @@ export const validateURL = (link: string): boolean => {
 export const getURLVideoID = (link: string): string => extractVideoID(link);
 export const getVideoID = (link: string): string => extractVideoID(link);
 export const validateID = (id: string): boolean => /^[\w-]{11}$/.test(id);
-export const version = '2.0.0';
+export const version = '2.0.1';
 export { ytdl as download };
 export type { AudioOptions, ClipOptions, FfmpegResult, MuxOptions };

@@ -1,0 +1,198 @@
+[
+  {
+    "date": "2026-12-08T05:12:34.200Z",
+    "video": "Big Buck Bunny 1080p (aqz-KE-bpKQ)",
+    "environment": "sandbox datacenter IP + cookie",
+    "perTestBytes": "200MB",
+    "results": [
+      {
+        "label": "tv · sequencial (p=1)",
+        "client": "tv",
+        "parallel": 1,
+        "bytes": 209715200,
+        "ms": 4873.129058,
+        "mbps": 41
+      },
+      {
+        "label": "tv · paralelo p=4",
+        "client": "tv",
+        "parallel": 4,
+        "bytes": 209715200,
+        "ms": 12981.946944,
+        "mbps": 15.4
+      },
+      {
+        "label": "tv · paralelo p=8",
+        "client": "tv",
+        "parallel": 8,
+        "bytes": 209715200,
+        "ms": 7550.451151000001,
+        "mbps": 26.5
+      },
+      {
+        "label": "tv · paralelo p=16",
+        "client": "tv",
+        "parallel": 16,
+        "bytes": 209715200,
+        "ms": 5066.217626999998,
+        "mbps": 39.5
+      },
+      {
+        "label": "web_creator · paralelo p=8",
+        "client": "web_creator",
+        "parallel": 8,
+        "bytes": 0,
+        "ms": 4353.442555000001,
+        "mbps": 0,
+        "blocked": true,
+        "error": "Download paralelo falhou: HTTP 403"
+      },
+      {
+        "label": "mweb · paralelo p=8",
+        "client": "mweb",
+        "parallel": 8,
+        "bytes": 0,
+        "ms": 917.7601320000031,
+        "mbps": 0,
+        "blocked": false,
+        "error": "Não foi possível obter informações de aqz-KE-bpKQ. Tentativas: mweb: formato sem URL após decifração"
+      },
+      {
+        "label": "mux 1080p",
+        "client": "tv",
+        "parallel": 8,
+        "bytes": 1479632269,
+        "ms": 48121.627399,
+        "mbps": 29.3
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08T05:14:02.943Z",
+    "video": "Big Buck Bunny 1080p (aqz-KE-bpKQ)",
+    "environment": "sandbox datacenter IP + cookie",
+    "perTestBytes": "200MB",
+    "results": [
+      {
+        "label": "tv · sequencial (p=1)",
+        "client": "tv",
+        "parallel": 1,
+        "bytes": 209715200,
+        "ms": 4052.591101,
+        "mbps": 49.4
+      },
+      {
+        "label": "tv · paralelo p=4",
+        "client": "tv",
+        "parallel": 4,
+        "bytes": 209715200,
+        "ms": 12898.952051000002,
+        "mbps": 15.5
+      },
+      {
+        "label": "tv · paralelo p=8",
+        "client": "tv",
+        "parallel": 8,
+        "bytes": 209715200,
+        "ms": 7684.8412769999995,
+        "mbps": 26
+      },
+      {
+        "label": "tv · paralelo p=16",
+        "client": "tv",
+        "parallel": 16,
+        "bytes": 209715200,
+        "ms": 5409.443092000001,
+        "mbps": 37
+      },
+      {
+        "label": "web_creator · paralelo p=8",
+        "client": "web_creator",
+        "parallel": 8,
+        "bytes": 0,
+        "ms": 4617.330626000003,
+        "mbps": 0,
+        "blocked": true,
+        "error": "Download paralelo falhou: HTTP 403"
+      },
+      {
+        "label": "mweb · paralelo p=8",
+        "client": "mweb",
+        "parallel": 8,
+        "bytes": 0,
+        "ms": 983.5037650000013,
+        "mbps": 0,
+        "blocked": false,
+        "error": "Não foi possível obter informações de aqz-KE-bpKQ. Tentativas: mweb: formato sem URL após decifração"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08T05:15:43.675Z",
+    "video": "Big Buck Bunny 1080p (aqz-KE-bpKQ)",
+    "environment": "sandbox datacenter IP + cookie",
+    "perTestBytes": "200MB",
+    "results": [
+      {
+        "label": "tv · sequencial (p=1)",
+        "client": "tv",
+        "parallel": 1,
+        "bytes": 209715200,
+        "ms": 3875.628521,
+        "mbps": 51.6
+      },
+      {
+        "label": "tv · paralelo p=4",
+        "client": "tv",
+        "parallel": 4,
+        "bytes": 209715200,
+        "ms": 12804.435095,
+        "mbps": 15.6
+      },
+      {
+        "label": "tv · paralelo p=8",
+        "client": "tv",
+        "parallel": 8,
+        "bytes": 209715200,
+        "ms": 7572.164334000001,
+        "mbps": 26.4
+      },
+      {
+        "label": "tv · paralelo p=16",
+        "client": "tv",
+        "parallel": 16,
+        "bytes": 209715200,
+        "ms": 5291.524294999999,
+        "mbps": 37.8
+      },
+      {
+        "label": "web_creator · paralelo p=8",
+        "client": "web_creator",
+        "parallel": 8,
+        "bytes": 0,
+        "ms": 4245.716562000001,
+        "mbps": 0,
+        "blocked": true,
+        "error": "Download paralelo falhou: HTTP 403"
+      },
+      {
+        "label": "mweb · paralelo p=8",
+        "client": "mweb",
+        "parallel": 8,
+        "bytes": 0,
+        "ms": 1376.6831639999946,
+        "mbps": 0,
+        "blocked": false,
+        "error": "Não foi possível obter informações de aqz-KE-bpKQ. Tentativas: mweb: formato sem URL após decifração"
+      },
+      {
+        "label": "mux 1080p",
+        "client": "tv",
+        "parallel": 8,
+        "bytes": 1479632269,
+        "ms": 47419.94835199999,
+        "mbps": 29.8
+      }
+    ]
+  }
+]

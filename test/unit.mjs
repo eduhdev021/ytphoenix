@@ -63,7 +63,7 @@ ok(() => {
   const missing = names.filter(n => !(n in esm));
   assert.deepEqual(missing, [], 'faltando: ' + missing.join(','));
   assert.equal(typeof esm.default, 'function');
-  assert.equal(esm.version, '2.0.0');
+  assert.equal(esm.version, '2.0.1');
 }, 'export surface = nomes do módulo original');
 
 ok(() => {
@@ -112,7 +112,7 @@ ok(() => {
   const missing = names.filter(n => !(n in cjs));
   assert.deepEqual(missing, [], 'faltando no CJS: ' + missing.join(','));
   assert.equal(typeof cjs.default, 'function', 'default export é função');
-  assert.equal(cjs.version, '2.0.0');
+  assert.equal(cjs.version, '2.0.1');
   assert.equal(new cjs.Ytdl({ client: 'web_creator' }).client, 'web_creator');
 }, 'require() CJS: mesmos exports, mesmo comportamento');
 
