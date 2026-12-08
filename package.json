@@ -1,0 +1,61 @@
+{
+  "name": "ytphoenix",
+  "version": "1.0.0",
+  "description": "YouTube downloader em TypeScript puro (zero deps em runtime): rotação automática de clientes InnerTube (anti-throttle), solver auto-adaptativo, download paralelo com memória constante, ffmpeg integrado (mux/MP3/clipe) com suporte a Termux",
+  "type": "module",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "ytphoenix": "dist/bin/ytdl.js",
+    "ytp": "dist/bin/ytdl.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "docs"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node test/unit.mjs",
+    "test:e2e": "node test/e2e.mjs && node test/e2e-v2.mjs && node test/e2e-v21.mjs",
+    "test:e2e:rotation": "node test/e2e-rotation.mjs",
+    "doctor": "node dist/bin/ytdl.js doctor"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "youtube",
+    "downloader",
+    "yt-dlp",
+    "ytdl-core",
+    "innertube",
+    "typescript",
+    "zero-dependencies",
+    "anti-throttle",
+    "client-rotation",
+    "termux",
+    "ffmpeg",
+    "mp3",
+    "mux",
+    "parallel-download"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eduhdev021/ytphoenix.git"
+  },
+  "author": "Eduh Develop",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.6.0"
+  }
+}

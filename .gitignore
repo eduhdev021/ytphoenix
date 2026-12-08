@@ -1,0 +1,10 @@
+node_modules/
+dist/
+cookies.txt
+*.log
+.DS_Store
+.env
+.secrets/
+exemplo*.mp4
+exemplo*.mp3
+test/bench-*.bin
