@@ -24,8 +24,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PassThrough, type Readable } from 'node:stream';
-import { fileURLToPath } from 'node:url';
-import { DEFAULT_CLIENTS } from './clients.js';
+import { DEFAULT_CLIENTS, CLIENTS } from './clients.js';
 import { CookieAuth, normalizeCookie } from './cookie.js';
 import {
   CaptionFormat,
@@ -65,8 +64,6 @@ import { doctor as doctorPlayer } from './sig.js';
 import { timedFetch } from './http.js';
 import { InnerTube } from './innertube.js';
 import { resolveInfo } from './info.js';
-import { ClientRotation, ThrottleDetector, type RotationOptions } from './rotation.js';
-import { CLIENTS } from './clients.js';
 import { extractVideoID } from './util.js';
 import type {
   ChooseFormatOptions,
@@ -92,16 +89,15 @@ export type {
   VideoInfo,
   YtdlOptions,
 };
-export { CaptionFormat, ClientRotation, ThrottleDetector, YtdlError, detectEnvironment };
-export type { RotationOptions };
+export { CaptionFormat, YtdlError, detectEnvironment };
 
 /** Lê cookie das variáveis de ambiente (YTDL_COOKIE ou YTDL_COOKIE_FILE). */
 function cookieFromEnv(): string | undefined {
   if (process.env.YTDL_COOKIE) return normalizeCookie(process.env.YTDL_COOKIE);
   const file = process.env.YTDL_COOKIE_FILE;
   if (file && existsSync(file)) return normalizeCookie(readFileSync(file, 'utf-8'));
-  // padrão: cookies.txt ao lado do módulo
-  const local = path.join(path.dirname(fileURLToPath(import.meta.url)), 'cookies.txt');
+  // padrão: cookies.txt no diretório de trabalho
+  const local = path.join(process.cwd(), 'cookies.txt');
   if (existsSync(local)) return normalizeCookie(readFileSync(local, 'utf-8'));
   return undefined;
 }
@@ -109,13 +105,12 @@ function cookieFromEnv(): string | undefined {
 export class Ytdl {
   readonly #innertube: InnerTube;
   readonly #clients: readonly string[];
+  readonly #client: string;
   readonly #cookieAuth?: CookieAuth;
   readonly #fetch: typeof fetch;
-  /** Rotação de clientes ativa por padrão (anti-throttle). */
-  readonly #rotation: ClientRotation;
   #lastInfo?: { videoId: string; info: VideoInfo };
 
-  constructor(options: YtdlOptions & { rotation?: RotationOptions | false } = {}) {
+  constructor(options: YtdlOptions = {}) {
     const rawFetch = options.fetch ?? globalThis.fetch;
     this.#fetch = timedFetch(rawFetch, options.timeoutMs ?? 30_000);
     this.#innertube = new InnerTube({
@@ -124,31 +119,32 @@ export class Ytdl {
       country: options.country,
     });
     this.#clients = options.clients && options.clients.length > 0 ? options.clients : DEFAULT_CLIENTS;
-    // rotação: false desliga; objeto customiza (pool, cooldown, pesos)
-    this.#rotation =
-      options.rotation === false
-        ? new ClientRotation({ clients: this.#clients.slice(0, 1) })
-        : new ClientRotation({
-            clients: this.#clients,
-            ...(options.rotation ?? {}),
-          });
+    // UM cliente fixo por instância (trocar de identidade no mesmo IP mancha a
+    // reputação do IP — a escolha é sua, não automática). Env YTDL_CLIENT força.
+    const preferred = options.client ?? process.env.YTDL_CLIENT ?? this.#clients[0];
+    if (!CLIENTS[preferred]) {
+      throw new YtdlError(
+        'INVALID_CLIENT',
+        `Cliente desconhecido: "${preferred}". Disponíveis: ${Object.keys(CLIENTS).join(', ')}`,
+      );
+    }
+    this.#client = preferred;
     const cookie = options.cookie ?? cookieFromEnv();
     if (cookie) this.#cookieAuth = new CookieAuth(cookie, this.#fetch);
   }
 
-  /** Estado do pool de clientes (saúde/score de cada um). */
-  rotationReport(): readonly ReturnType<ClientRotation['report']>[number][] {
-    return this.#rotation.report();
+  /** Cliente InnerTube fixo desta instância. */
+  get client(): string {
+    return this.#client;
   }
 
   /** Metadados + formatos com URL pronta. */
   async getInfo(link: string, signal?: AbortSignal): Promise<VideoInfo> {
     const videoId = extractVideoID(link);
     const info = await resolveInfo(this.#innertube, videoId, {
-      clients: this.#clients,
+      clients: [this.#client],
       cookieAuth: this.#cookieAuth,
       signal,
-      rotation: this.#rotation,
     });
     this.#lastInfo = { videoId, info };
     return info;
@@ -288,20 +284,20 @@ export class Ytdl {
     );
   }
 
-  /** Diagnóstico das camadas do solver + ffmpeg + rotação (para `ytphoenix doctor`). */
+/** Diagnóstico das camadas do solver + ffmpeg + ambiente (para `ytphoenix doctor`). */
   async doctor(signal?: AbortSignal): Promise<{
     player: Awaited<ReturnType<typeof doctorPlayer>>;
     ffmpeg: { ok: boolean; version?: string; path?: string };
     cookie: boolean;
-    rotation: ReturnType<ClientRotation['report']>;
+    client: string;
     environment: HostEnvironment;
   }> {
     return {
       player: await doctorPlayer(this.#fetch, signal),
       ffmpeg: await ffmpegAvailable(),
       cookie: this.#cookieAuth !== undefined,
-      rotation: this.#rotation.report(),
-      environment: await detectEnvironment(),
+      client: this.#client,
+      environment: detectEnvironment(),
     };
   }
 }
@@ -361,6 +357,6 @@ export const validateURL = (link: string): boolean => {
 export const getURLVideoID = (link: string): string => extractVideoID(link);
 export const getVideoID = (link: string): string => extractVideoID(link);
 export const validateID = (id: string): boolean => /^[\w-]{11}$/.test(id);
-export const version = '2.1.0';
+export const version = '2.0.0';
 export { ytdl as download };
 export type { AudioOptions, ClipOptions, FfmpegResult, MuxOptions };

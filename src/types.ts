@@ -110,7 +110,13 @@ export interface VideoInfo {
 export interface YtdlOptions {
   /** Header `Cookie:` pronto (sessão logada do YouTube) OU conteúdo de arquivo Netscape (com tabs). */
   cookie?: string;
-  /** Clientes InnerTube a tentar, em ordem de preferência. Default: ['tv', 'web_creator', 'web_embedded']. */
+  /** Cliente InnerTube fixo desta instância (ex.: 'tv', 'web_creator', 'mweb'). Default: 'tv'. */
+  client?: string;
+  /**
+   * Ordem de tentativa caso `client` não seja informado nem via YTDL_CLIENT.
+   * O primeiro válido é usado — NÃO há troca automática em runtime (usar
+   * várias identidades do mesmo IP mancha a reputação do IP).
+   */
   clients?: readonly string[];
   /** Idioma (`hl`). Default `'en'`. */
   lang?: string;

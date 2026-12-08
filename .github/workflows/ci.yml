@@ -19,6 +19,10 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: npm test
+      - name: Smoke CommonJS
+        run: node -e "const y=require('./dist/cjs/src/index.js'); if(typeof y.default!=='function'||!y.getInfo) throw new Error('CJS quebrado'); console.log('CJS ok', y.version)"
+      - name: Smoke ESM
+        run: node --input-type=module -e "import y,{getInfo} from './dist/esm/src/index.js'; if(typeof y!=='function') throw new Error('ESM quebrado'); console.log('ESM ok')" 
       # E2E (rede real) exige cookies; roda apenas quando o segredo existe
       - name: E2E (com cookie)
         if: ${{ env.YTDL_COOKIE_FILE != '' }}

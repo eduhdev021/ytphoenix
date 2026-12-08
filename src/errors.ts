@@ -5,6 +5,7 @@
 
 export type YtdlErrorCode =
   | 'INVALID_ARGUMENT'
+  | 'INVALID_CLIENT'
   | 'INVALID_URL'
   | 'NOT_FOUND'
   | 'PRIVATE'

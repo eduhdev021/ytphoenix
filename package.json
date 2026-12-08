@@ -1,33 +1,35 @@
 {
   "name": "ytphoenix",
-  "version": "1.0.0",
-  "description": "YouTube downloader em TypeScript puro (zero deps em runtime): rotação automática de clientes InnerTube (anti-throttle), solver auto-adaptativo, download paralelo com memória constante, ffmpeg integrado (mux/MP3/clipe) com suporte a Termux",
+  "version": "2.0.0",
+  "description": "YouTube downloader em TypeScript puro (zero deps): escolha de cliente InnerTube (tv/web_creator/mweb...), solver auto-adaptativo, download paralelo com memória constante, ffmpeg integrado (mux/MP3/clipe), suporte a Termux — ESM e CommonJS",
   "type": "module",
-  "main": "dist/src/index.js",
-  "types": "dist/src/index.d.ts",
+  "main": "dist/cjs/src/index.js",
+  "types": "dist/esm/src/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/src/index.d.ts",
-      "import": "./dist/src/index.js"
+      "types": "./dist/esm/src/index.d.ts",
+      "import": "./dist/esm/src/index.js",
+      "require": "./dist/cjs/src/index.js"
     },
     "./package.json": "./package.json"
   },
   "bin": {
-    "ytphoenix": "dist/bin/ytdl.js",
-    "ytp": "dist/bin/ytdl.js"
+    "ytphoenix": "dist/esm/bin/ytdl.js",
+    "ytp": "dist/esm/bin/ytdl.js"
   },
   "files": [
     "dist",
     "README.md",
+    "README.en.md",
     "LICENSE",
     "docs"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/postbuild.mjs",
     "test": "node test/unit.mjs",
     "test:e2e": "node test/e2e.mjs && node test/e2e-v2.mjs && node test/e2e-v21.mjs",
-    "test:e2e:rotation": "node test/e2e-rotation.mjs",
-    "doctor": "node dist/bin/ytdl.js doctor"
+    "test:e2e:clients": "node test/e2e-clients.mjs",
+    "doctor": "node dist/esm/bin/ytdl.js doctor"
   },
   "engines": {
     "node": ">=20"
@@ -40,8 +42,9 @@
     "innertube",
     "typescript",
     "zero-dependencies",
-    "anti-throttle",
-    "client-rotation",
+    "client-selection",
+    "esm",
+    "commonjs",
     "termux",
     "ffmpeg",
     "mp3",

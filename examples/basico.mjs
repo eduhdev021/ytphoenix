@@ -1,9 +1,9 @@
 // exemplos/basico.mjs — início rápido: info + download + escolha de formato.
 import fs from 'node:fs';
-import { Ytdl, chooseFormat } from '../dist/src/index.js';
+import { Ytdl, chooseFormat } from '../dist/esm/src/index.js';
 
 const url = process.argv[2] ?? 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
-const ytdl = new Ytdl(); // rotação de clientes ativa
+const ytdl = new Ytdl({ client: 'tv' }); // identidade fixa (tv é o default)
 
 // 1) metadados + formatos
 const info = await ytdl.getInfo(url);

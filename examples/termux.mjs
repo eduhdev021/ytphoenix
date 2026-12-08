@@ -1,7 +1,7 @@
 // exemplos/termux.mjs — uso no Android/Termux: paths, storage e ambiente.
 import fs from 'node:fs';
 import path from 'node:path';
-import { Ytdl, detectEnvironment } from '../dist/src/index.js';
+import { Ytdl, detectEnvironment } from '../dist/esm/src/index.js';
 
 // 1) ambiente detectado
 const env = detectEnvironment();
@@ -19,7 +19,7 @@ const downloads = env.sharedStorage
 fs.mkdirSync(downloads, { recursive: true });
 
 // 3) download direto para o celular
-const ytdl = new Ytdl();
+const ytdl = new Ytdl(); // client default: tv
 const url = process.argv[2] ?? 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
 const destino = path.join(downloads, 'ytphoenix-exemplo.mp4');
 console.log(`\nbaixando para: ${destino}`);

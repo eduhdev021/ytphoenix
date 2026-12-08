@@ -1,7 +1,7 @@
 // exemplos/busca.mjs — busca, playlist, sugestões e legendas.
-import { Ytdl } from '../dist/src/index.js';
+import { Ytdl } from '../dist/esm/src/index.js';
 
-const ytdl = new Ytdl();
+const ytdl = new Ytdl(); // client default: tv
 
 // 1) busca com limite
 const resultados = await ytdl.search('big buck bunny', { limit: 5 });

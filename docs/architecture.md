@@ -7,8 +7,7 @@ O ytphoenix fala direto com a **API privada InnerTube** do YouTube (a mesma que 
 ```
 ┌────────────────────────────────────────────────────────────┐
 │  API pública (index.ts)  ·  CLI (bin/ytdl.ts)              │
-├────────────────────────────────────────────────────────────┤
-│  rotation.ts   — pool de clientes + scores + cooldown      │
+│  dual: dist/esm (ESM) + dist/cjs (CommonJS)                │
 ├────────────────────────────────────────────────────────────┤
 │  info.ts       — resolveInfo: playback + metadados         │
 │  innertube.ts  — POST /youtubei/v1/player|search|browse    │
@@ -28,12 +27,11 @@ O ytphoenix fala direto com a **API privada InnerTube** do YouTube (a mesma que 
 
 ## Fluxo de um `getInfo`
 
-1. `rotation.pick()` escolhe o cliente mais saudável do pool;
+1. o cliente fixo da instância (`client`, default `tv`) define a identidade;
 2. `loadPlayer()` baixa o `base.js` atual e prepara o solver na sandbox;
 3. `POST /youtubei/v1/player` com o contexto do cliente + `signatureTimestamp`;
 4. `parseFormats` normaliza `adaptiveFormats`; `decipherUrl` aplica n-transform/decipher quando a URL vem cifrada;
-5. sucesso/falha alimenta o score da rotação (`recordSuccess`/`recordFailure`);
-6. metadados completos vêm de um segundo player (cliente WEB) quando o cliente de playback os omite.
+5. metadados completos vêm de um segundo player (cliente WEB) quando o cliente de playback os omite.
 
 ## O solver auto-adaptativo (sig.ts)
 
@@ -57,15 +55,14 @@ O `base.js` (3 MB) roda num `vm.Context` com stubs de browser (DOM, navigator, f
 
 `downloadFormatParallel` divide o `contentLength` em N partes baixadas simultâneas. Cada parte **vaza para arquivo temporário** (`$PREFIX/tmp` no Termux) em chunks de leitura — a RAM usada é O(chunk), não O(arquivo). Isso permite o mux rodar **dois** downloads paralelos sem estourar memória (bug real encontrado no desenvolvimento: OOM em vídeo 4K com o design antigo de buffers em RAM).
 
-O retry de 403/429 refaz o `getInfo` (URL fresca — e possivelmente cliente novo, via rotação) e retoma a parte que falhou.
+O retry de 403/429 refaz o `getInfo` (URL fresca, mesma identidade) e retoma a parte que falhou.
 
 ## Arquivos
 
 | Arquivo | Papel |
 | --- | --- |
 | `src/index.ts` | API pública (`Ytdl`), exports estilo ytdl-core |
-| `src/rotation.ts` | `ClientRotation` + `ThrottleDetector` |
-| `src/clients.ts` | Identidades InnerTube (pool validado ao vivo) |
+| `src/clients.ts` | Identidades InnerTube (validadas ao vivo, escolha sua) |
 | `src/innertube.ts` | cliente da API privada |
 | `src/cookie.ts` | cookie Netscape/header + SAPISIDHASH |
 | `src/sig.ts` | solver auto-adaptativo + `doctor` |

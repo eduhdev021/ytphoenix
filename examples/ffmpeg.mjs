@@ -1,9 +1,9 @@
 // exemplos/ffmpeg.mjs — mux 1080p, MP3 e clipe com ffmpeg integrado.
 import fs from 'node:fs';
-import { Ytdl } from '../dist/src/index.js';
+import { Ytdl } from '../dist/esm/src/index.js';
 
 const url = process.argv[2] ?? 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
-const ytdl = new Ytdl();
+const ytdl = new Ytdl(); // client default: tv
 
 // 1) mux: vídeo + áudio baixados AO MESMO TEMPO, unidos com stream copy
 console.log('== mux 720p ==');

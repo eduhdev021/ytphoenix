@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.0.0 (2026-12-08) — escolha de cliente + dual ESM/CommonJS
+
+Mudança de filosofia: **sem rotação automática**. O YouTube constrói a
+reputação do IP a partir das identidades que ele vê; trocar de cliente no
+mesmo IP (ainda por cima reagindo a bloqueio) mancha o IP. A identidade é
+**escolhida por você** e fixa por instância.
+
+- `new Ytdl({ client: 'web_creator' })` — identidade única, validada ao vivo
+  (`tv`, `web_creator`, `mweb`, `web_embedded`); env `YTDL_CLIENT`;
+  precedência opção > env > default (`tv`)
+- Cliente inválido rejeitado com a lista dos disponíveis (`INVALID_CLIENT`)
+- CLI: `ytphoenix clients` (identidades + teste ao vivo), `--client` no download
+- **Dual package**: builds separados `dist/esm` e `dist/cjs`, exports map com
+  `import`/`require`, `dist/cjs/package.json` com `type: commonjs`
+- Export surface idêntica ao módulo original (`getInfo`, `chooseFormat`,
+  `parsePlaylistIdExport`, `version`, default function, `download`, …)
+- `import.meta` removido do runtime — `require()` funciona de verdade
+  (testado com download real)
+- `rotation.ts`, `ThrottleDetector` e `rotationReport` removidos
+- `doctor` agora reporta o cliente fixo
+- `docs/clients.md` substitui `docs/rotation.md`
+
 ## 1.0.0 (2026-12-08)
 
 Primeira versão pública — fork evolutivo do ytdl-core-ts interno, com três

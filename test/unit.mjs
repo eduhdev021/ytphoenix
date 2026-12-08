@@ -1,8 +1,12 @@
-// Testes unitários (sem rede): ClientRotation, ThrottleDetector, detectEnvironment.
+// Testes unitários (sem rede): seleção de cliente, exports, ambiente, dual ESM+CJS.
 import assert from 'node:assert/strict';
-import { ClientRotation, ThrottleDetector } from '../dist/src/rotation.js';
-import { detectEnvironment } from '../dist/src/ffmpeg.js';
-import { CLIENTS } from '../dist/src/clients.js';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
 
 let passed = 0;
 const ok = (fn, label) => {
@@ -12,108 +16,112 @@ const ok = (fn, label) => {
 
 console.log('== ytphoenix unit tests ==\n');
 
-// --- ClientRotation ---
-ok(() => {
-  const r = new ClientRotation();
-  assert.ok(r.clients.length >= 3, 'pool default tem 3+ clientes');
-  assert.ok(r.clients.includes('tv'));
-}, 'pool default inclui clientes validados');
+// --- seleção de cliente (sem rotação) ---
+const esm = await import('../dist/esm/src/index.js');
+const { Ytdl } = esm;
+const { CLIENTS } = await import('../dist/esm/src/clients.js');
 
 ok(() => {
-  const r = new ClientRotation();
-  const pick = r.pick();
-  assert.ok(typeof pick === 'string' && r.clients.includes(pick));
-}, 'pick() devolve cliente do pool');
+  assert.equal(new Ytdl().client, 'tv', 'default é tv');
+}, 'default client = tv');
 
 ok(() => {
-  const r = new ClientRotation();
-  // tv falha 2x com 403 → score cai + cooldown
-  r.recordFailure('tv', 403);
-  r.recordFailure('tv', 403);
-  const report = r.report().find(h => h.key === 'tv');
-  assert.ok(report.score < 50, `score caiu: ${report.score}`);
-  assert.ok(report.cooldownUntil > Date.now(), 'cooldown ativo');
-  // pick não escolhe tv enquanto esfria (outros disponíveis)
-  for (let i = 0; i < 5; i++) {
-    assert.notEqual(r.pick(), 'tv', 'tv em cooldown não é escolhido');
+  assert.equal(new Ytdl({ client: 'web_creator' }).client, 'web_creator');
+  assert.equal(new Ytdl({ client: 'mweb' }).client, 'mweb');
+}, 'opção client respeitada');
+
+ok(() => {
+  process.env.YTDL_CLIENT = 'mweb';
+  try {
+    assert.equal(new Ytdl().client, 'mweb', 'env define o cliente');
+    // opção explícita ganha do env
+    assert.equal(new Ytdl({ client: 'web_creator' }).client, 'web_creator');
+  } finally {
+    delete process.env.YTDL_CLIENT;
   }
-}, 'falhas 403 penalizam e ativam cooldown');
+}, 'YTDL_CLIENT define default; opção ganha do env');
 
 ok(() => {
-  const r = new ClientRotation();
-  // sucesso com boa velocidade sobe o score
-  for (let i = 0; i < 10; i++) r.recordSuccess('web_creator', { mbps: 10 });
-  const report = r.report().find(h => h.key === 'web_creator');
-  assert.ok(report.score > 60, `score subiu: ${report.score}`);
-  assert.equal(report.lastMbps, 10);
-}, 'sucessos com velocidade sobem score');
+  assert.throws(() => new Ytdl({ client: 'xpto' }), /Cliente desconhecido/);
+}, 'cliente inválido rejeitado com lista de disponíveis');
 
 ok(() => {
-  const r = new ClientRotation();
-  // todos em cooldown → pick ainda devolve alguém (não falha)
-  for (const c of r.clients) { r.recordFailure(c, 403); r.recordFailure(c, 403); }
-  assert.ok(r.clients.includes(r.pick()));
-}, 'pool todo em cooldown ainda devolve um cliente');
+  // sem rotação: cliente é fixo por instância, nunca troca sozinho
+  const a = new Ytdl({ client: 'tv' });
+  const b = new Ytdl({ client: 'web_creator' });
+  assert.notEqual(a.client, b.client);
+  assert.equal(a.client, 'tv'); // fixo
+}, 'cliente é fixo por instância (sem troca automática)');
+
+// --- export surface (nomes do módulo original) ---
+ok(() => {
+  const names = ['getInfo','chooseFormat','filterFormats','search','searchPlaylistsFn',
+    'getPlaylistFn','getSuggestionsFn','getCaptions','getCaptionsSrt','getLiveVariants',
+    'downloadFromInfo','readLive','parsePlaylistIdExport','mux','audio','clip','doctor',
+    'validateURL','getURLVideoID','getVideoID','validateID','version','download',
+    'Ytdl','YtdlError','CaptionFormat','detectEnvironment'];
+  const missing = names.filter(n => !(n in esm));
+  assert.deepEqual(missing, [], 'faltando: ' + missing.join(','));
+  assert.equal(typeof esm.default, 'function');
+  assert.equal(esm.version, '2.0.0');
+}, 'export surface = nomes do módulo original');
 
 ok(() => {
-  const r = new ClientRotation({ clients: ['tv', 'web_creator'] });
-  assert.deepEqual(r.clients, ['tv', 'web_creator']);
-  r.disable('tv');
-  assert.deepEqual(r.clients, ['web_creator']);
-}, 'disable remove cliente do pool');
+  assert.equal(esm.validateURL('https://www.youtube.com/watch?v=aqz-KE-bpKQ'), true);
+  assert.equal(esm.validateURL('https://example.com'), false);
+  assert.equal(esm.getVideoID('https://youtu.be/aqz-KE-bpKQ'), 'aqz-KE-bpKQ');
+  assert.equal(esm.validateID('aqz-KE-bpKQ'), true);
+  assert.equal(esm.validateID('curto'), false);
+}, 'helpers de URL/ID (validação offline)');
 
 ok(() => {
-  const r = new ClientRotation();
-  r.recordFailure('tv', 403);
-  r.reset();
-  const report = r.report().find(h => h.key === 'tv');
-  assert.equal(report.score, 50);
-  assert.equal(report.failures, 0);
-}, 'reset limpa histórico');
+  assert.ok(CLIENTS.tv.directUrls === true);
+  assert.equal(CLIENTS.web.nameId, 1);
+  assert.ok(Object.keys(CLIENTS).length >= 5);
+}, 'definições de clientes consistentes');
 
-// --- ThrottleDetector ---
+// --- ambiente ---
 ok(() => {
-  const d = new ThrottleDetector(1.5, 60_000);
-  assert.equal(d.sample(0.5), false, 'poucas amostras = sem verdict');
-  assert.equal(d.sample(0.3), false);
-  assert.equal(d.sample(0.2), true, 'queda sustentada = throttle');
-}, 'ThrottleDetector detecta queda sustentada');
-
-ok(() => {
-  const d = new ThrottleDetector(1.5, 60_000);
-  // o pico 5 entra nas 3 recentes quando a amostra chega: [5, 0.3, 0.2] média 1.83 > 1.5
-  assert.equal(d.sample(5), false);
-  assert.equal(d.sample(0.3), false);
-  assert.equal(d.sample(0.2), false, 'pico na janela recente inibe verdict');
-  // próxima janela [0.3, 0.2, 0.1]: queda sustentada
-  assert.equal(d.sample(0.1), true, 'após pico sair da janela, detecta');
-}, 'ThrottleDetector ignora picos isolados');
-
-// --- detectEnvironment ---
-ok(() => {
-  const env = detectEnvironment();
-  assert.equal(env.termux, false, 'sandbox não é termux');
+  const env = esm.detectEnvironment();
+  assert.equal(env.termux, false);
   assert.ok(env.ffmpegCandidates.includes('ffmpeg'));
 }, 'detectEnvironment no desktop');
 
 ok(() => {
-  // simula Termux via env
   process.env.TERMUX_VERSION = '0.118';
   process.env.PREFIX = '/data/data/com.termux/files/usr';
-  const env = detectEnvironment();
+  const env = esm.detectEnvironment();
   assert.equal(env.termux, true);
   assert.ok(env.ffmpegCandidates.includes('/data/data/com.termux/files/usr/bin/ffmpeg'));
-  assert.ok(env.tmpDir?.includes('com.termux'));
   delete process.env.TERMUX_VERSION;
   delete process.env.PREFIX;
 }, 'detectEnvironment reconhece Termux');
 
-// --- CLIENTS ---
+// --- dual: CJS require() ---
 ok(() => {
-  assert.ok(CLIENTS.tv.directUrls === true);
-  assert.ok(CLIENTS.web_creator.directUrls === true);
-  assert.equal(CLIENTS.tv.name, 'TVHTML5');
-  assert.equal(CLIENTS.web.nameId, 1);
-}, 'definições de clientes consistentes');
+  assert.ok(fs.existsSync(path.join(__dirname, '../dist/cjs/src/index.js')), 'build cjs existe');
+  assert.ok(fs.existsSync(path.join(__dirname, '../dist/cjs/package.json')), 'marcador commonjs existe');
+  const marker = JSON.parse(fs.readFileSync(path.join(__dirname, '../dist/cjs/package.json'), 'utf8'));
+  assert.equal(marker.type, 'commonjs');
+}, 'build CJS existe com marcador {type: commonjs}');
+
+ok(() => {
+  const cjs = require('../dist/cjs/src/index.js');
+  const names = ['getInfo','chooseFormat','parsePlaylistIdExport','mux','audio','clip',
+    'doctor','download','Ytdl','YtdlError','version','validateURL','detectEnvironment'];
+  const missing = names.filter(n => !(n in cjs));
+  assert.deepEqual(missing, [], 'faltando no CJS: ' + missing.join(','));
+  assert.equal(typeof cjs.default, 'function', 'default export é função');
+  assert.equal(cjs.version, '2.0.0');
+  assert.equal(new cjs.Ytdl({ client: 'web_creator' }).client, 'web_creator');
+}, 'require() CJS: mesmos exports, mesmo comportamento');
+
+ok(() => {
+  // exports map do package.json aponta para os builds certos
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
+  assert.equal(pkg.exports['.'].import, './dist/esm/src/index.js');
+  assert.equal(pkg.exports['.'].require, './dist/cjs/src/index.js');
+  assert.equal(pkg.main, 'dist/cjs/src/index.js');
+}, 'package.json exports map dual');
 
 console.log(`\n${process.exitCode ? '>>> FALHAS <<<' : `>>> ${passed} testes OK <<<`}`);

@@ -7,7 +7,6 @@ import { CLIENTS, DEFAULT_CLIENTS } from './clients.js';
 import { CookieAuth } from './cookie.js';
 import type { InnerTube } from './innertube.js';
 import { decipherUrl, parseFormats, playabilityError } from './formats.js';
-import type { ClientRotation } from './rotation.js';
 import { loadPlayer } from './sig.js';
 import type { VideoDetails, VideoFormat, VideoInfo, CaptionTrack, VideoAuthor } from './types.js';
 import { at, list, num, str, text } from './util.js';
@@ -16,8 +15,6 @@ export interface ResolveOptions {
   clients: readonly string[];
   cookieAuth?: CookieAuth;
   signal?: AbortSignal;
-  /** Rotação de clientes (opcional): alimenta score de saúde por cliente. */
-  rotation?: ClientRotation;
 }
 
 function authorFrom(player: Record<string, unknown>): VideoAuthor {
@@ -84,15 +81,7 @@ export async function resolveInfo(
   const failures: string[] = [];
   let resolved: { player: Record<string, unknown>; formats: VideoFormat[]; client: string } | undefined;
 
-  // Com rotação ativa, o pool ordena por saúde (cliente ruim sai da frente);
-  // sem rotação, mantém a ordem explícita de `clients`.
-  const orderedClients = options.rotation
-    ? [...options.rotation.clients].sort(
-        (a, b) => clients.indexOf(a) - clients.indexOf(b),
-      )
-    : clients;
-
-  for (const clientKey of orderedClients) {
+  for (const clientKey of clients) {
     const client = CLIENTS[clientKey];
     if (!client) continue;
     try {
@@ -107,7 +96,6 @@ export async function resolveInfo(
       );
       const err = playabilityError(response);
       if (err) {
-        options.rotation?.recordFailure(clientKey);
         failures.push(`${client.name}: ${err.message}`);
         continue;
       }
@@ -118,16 +106,13 @@ export async function resolveInfo(
       });
       const usable = formats.filter(f => f.url && !f.hasText);
       if (usable.length === 0) {
-        options.rotation?.recordFailure(clientKey);
         failures.push(`${client.name}: nenhum formato utilizável`);
         continue;
       }
-      options.rotation?.recordSuccess(clientKey);
       resolved = { player: response, formats: usable, client: clientKey };
       break;
     } catch (error) {
       if (options.signal?.aborted) throw error;
-      options.rotation?.recordFailure(clientKey);
       failures.push(`${clientKey}: ${(error as Error).message}`);
     }
   }

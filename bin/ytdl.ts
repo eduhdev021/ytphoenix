@@ -96,9 +96,10 @@ function die(message: string): never {
 }
 
 async function cmdDownload(args: Args): Promise<void> {
-  if (!args.target) die('falta a URL. Uso: ytphoenix download <url> [-o arquivo] [-q qualidade] [-f filtro] [-p conexões] [-m | --mp3 | --clip ss,dur]');
+  if (!args.target) die('falta a URL. Uso: ytphoenix download <url> [-o arquivo] [-q qualidade] [-f filtro] [-p conexões] [-m | --mp3 | --clip ss,dur] [--client tv]');
   const parallel = Number(flag(args, 'p') ?? '1');
   const parallelCount = Number.isFinite(parallel) ? parallel : 1;
+  const client = flag(args, 'client');
   const started = Date.now();
   const progress = (event: { chunkBytes: number; downloaded: number; total: number | undefined; phase?: string }): void => {
     if (event.phase === 'ffmpeg') {
@@ -109,7 +110,7 @@ async function cmdDownload(args: Args): Promise<void> {
   };
 
   // --- modos ffmpeg ---
-  const ytdlInstance = new Ytdl();
+  const ytdlInstance = new Ytdl(client ? { client } : {});
   if (boolFlag(args, 'm')) {
     // mux: vídeo+áudio com downloads sobrepostos
     const out = flag(args, 'o') ?? 'video.mp4';
@@ -198,8 +199,7 @@ async function cmdDoctor(): Promise<void> {
     console.log(`sig-decipher:  ${diag.player.layers.sig} — ${diag.player.decipherWorks === true ? 'FUNCIONA' : diag.player.decipherWorks === false ? 'QUEBRADO' : 'n/d'}`);
     console.log(`ffmpeg:        ${diag.ffmpeg.ok ? `ok (${diag.ffmpeg.version ?? '?'} em ${diag.ffmpeg.path})` : 'NÃO ENCONTRADO (defina YTDL_FFMPEG_PATH)'}`);
     console.log(`ambiente:      ${diag.environment.termux ? `Termux/Android (storage: ${diag.environment.sharedStorage ?? 'n/d'})` : 'desktop/servidor'}`);
-    const rot = diag.rotation.map(r => `${r.key}(score ${Math.round(r.score)}, ok ${r.successes}, fail ${r.failures}${r.lastMbps !== undefined ? `, ${r.lastMbps.toFixed(1)} MB/s` : ''})`).join(' | ');
-    console.log(`rotação:       ${rot || 'desligada'}`);
+    console.log(`cliente:       ${diag.client} (fixo — troque com a opção \`client\` ou YTDL_CLIENT)`);
     console.log(`cookie:        ${diag.cookie ? 'presente' : 'AUSENTE (necessário em IP de datacenter)'}`);
     // teste real rápido: getInfo de vídeo público
     try {
@@ -214,22 +214,32 @@ async function cmdDoctor(): Promise<void> {
   }
 }
 
-async function cmdRotation(args: Args): Promise<void> {
-  console.log('ytphoenix rotation — pool de clientes InnerTube\n');
-  const list = flag(args, 'clients') ?? 'tv,web_creator,mweb,web_embedded';
-  const ytdlInstance = new Ytdl({ clients: list.split(',').map(s => s.trim()) });
-  console.log('clientes no pool:', list);
-  console.log('\n-- teste ao vivo (getInfo de vídeo público) --');
-  try {
-    const info = await ytdlInstance.getInfo('https://www.youtube.com/watch?v=aqz-KE-bpKQ');
-    console.log(`vencedor: ${info.client} — ${info.formats.length} formatos com URL`);
-  } catch (e) {
-    console.log(`falhou: ${(e as Error).message.slice(0, 120)}`);
+async function cmdClients(args: Args): Promise<void> {
+  console.log('ytphoenix clients — identidades InnerTube disponíveis\n');
+  const chosen = flag(args, 'client') ?? process.env.YTDL_CLIENT ?? 'tv';
+  const { CLIENTS } = await import('../src/clients.js');
+  console.log('identidade     nameId  clientName             descrição');
+  for (const [key, c] of Object.entries(CLIENTS)) {
+    const mark = key === chosen ? '←' : ' ';
+    const desc: Record<string, string> = {
+      tv: 'TV Samsung Tizen — melhor: 41 formatos com URL direta',
+      tv_lg: 'TV LG WebOS — rejeitado ao vivo ("page needs to be reloaded")',
+      web_creator: 'YouTube Studio — 32 formatos com URL direta (exige cookie)',
+      web_embedded: 'player embutido — reserva',
+      mweb: 'mobile web — 41 formatos cifrados (decipher legado)',
+      web: 'web puro — só metadados (playback SABR-only)',
+    };
+    console.log(`${mark} ${key.padEnd(13)} ${String(c.nameId).padEnd(7)} ${c.name.padEnd(22)} ${desc[key] ?? ''}`);
   }
-  console.log('\n-- saúde do pool --');
-  for (const r of ytdlInstance.rotationReport()) {
-    const cooldown = r.cooldownUntil && r.cooldownUntil > Date.now() ? ` (em cooldown até ${new Date(r.cooldownUntil).toLocaleTimeString()})` : '';
-    console.log(`  ${r.key.padEnd(14)} score=${String(Math.round(r.score)).padStart(3)} ok=${r.successes} fail=${r.failures}${cooldown}`);
+  console.log(`\ncliente em uso: ${chosen} (opção \`client\`, flag --client ou env YTDL_CLIENT)`);
+  console.log('\n-- teste ao vivo do cliente escolhido --');
+  try {
+    const ytdlInstance = new Ytdl({ client: chosen });
+    const info = await ytdlInstance.getInfo('https://www.youtube.com/watch?v=aqz-KE-bpKQ');
+    const withUrl = info.formats.filter(f => f.url).length;
+    console.log(`ok: ${info.formats.length} formatos, ${withUrl} com URL`);
+  } catch (e) {
+    console.log(`falhou: ${(e as Error).message.slice(0, 140)}`);
   }
 }
 
@@ -353,8 +363,8 @@ comandos:
       --clip <ini,dur>  recorta clipe sem recodificar (ex: --clip 10,30)
   doctor               diagnóstico: player (camadas auto-adaptativas), rotação,
                        ffmpeg, cookie, ambiente (Termux) e teste end-to-end
-  rotation             estado do pool de clientes + teste ao vivo de cada um
-      --clients a,b,c  pool customizado (default tv,web_creator,mweb,web_embedded)
+  clients              identidades InnerTube disponíveis + teste ao vivo
+      --client <nome>  testa este cliente (default tv / YTDL_CLIENT)
   info <url>        metadados do vídeo
   formats <url>     lista de formatos (itags)
   search <query>    busca vídeos (-n limite, default 10)
@@ -378,7 +388,7 @@ try {
     case 'subs': await cmdSubs(args); break;
     case 'live': await cmdLive(args); break;
     case 'doctor': await cmdDoctor(); break;
-    case 'rotation': await cmdRotation(args); break;
+    case 'clients': await cmdClients(args); break;
     default: help(); break;
   }
 } catch (error) {

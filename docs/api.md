@@ -1,23 +1,25 @@
 # API
 
-Módulo: `import { Ytdl, chooseFormat, ... } from 'ytphoenix'` (zero dependências, Node ≥ 20, ESM).
+Módulo dual: `import { Ytdl } from 'ytphoenix'` (ESM) ou `const { Ytdl } = require('ytphoenix')` (CommonJS) — zero dependências, Node ≥ 20.
+
+Mesmos nomes de export nos dois formatos (`getInfo`, `chooseFormat`, `parsePlaylistIdExport`, `version`, default function…).
 
 ## Classe `Ytdl`
 
 ```ts
-new Ytdl(options?: YtdlOptions & { rotation?: RotationOptions | false })
+new Ytdl(options?: YtdlOptions)
 ```
 
 | Opção | Tipo | Default | Descrição |
 | --- | --- | --- | --- |
 | `cookie` | `string` | env | header pronto ou arquivo Netscape |
-| `clients` | `string[]` | `['tv','web_creator','mweb','web_embedded']` | pool de clientes |
-| `rotation` | `object \| false` | `{}` | rotação anti-throttle (false desliga) |
+| `client` | `string` | `'tv'` | identidade InnerTube fixa (ver [`clients.md`](clients.md)) |
+| `clients` | `string[]` | `['tv','web_creator',...]` | ordem de tentativa se `client` não for dado |
 | `lang` / `country` | `string` | `en`/`US` | hl/gl do InnerTube |
 | `fetch` | `typeof fetch` | global | injeta fetch custom (proxy!) |
 | `timeoutMs` | `number` | 30000 | timeout por requisição/chunk |
 
-Env de cookie: `YTDL_COOKIE` (header) ou `YTDL_COOKIE_FILE` (arquivo Netscape).
+Env de cookie: `YTDL_COOKIE` (header) ou `YTDL_COOKIE_FILE` (arquivo Netscape). Env de cliente: `YTDL_CLIENT`.
 
 ### Métodos
 
@@ -36,8 +38,8 @@ Env de cookie: `YTDL_COOKIE` (header) ou `YTDL_COOKIE_FILE` (arquivo Netscape).
 | `getCaptions(link, {lang, format})` | `string` | legendas (vtt/srv3/json3/srt) |
 | `getLiveVariants(link)` | `HlsVariant[]` | qualidades de uma live |
 | `readLive(link, opts)` | `AsyncGenerator<Uint8Array>` | bytes MPEG-TS da live |
-| `doctor()` | `object` | diagnóstico: player (camadas), ffmpeg, cookie, rotação, ambiente |
-| `rotationReport()` | `ClientHealth[]` | saúde do pool de clientes |
+| `doctor()` | `object` | diagnóstico: player (camadas), ffmpeg, cookie, cliente, ambiente |
+| `client` | `string` (getter) | identidade fixa desta instância |
 
 ### `DownloadOptions`
 
@@ -66,12 +68,13 @@ import {
 } from 'ytphoenix';
 ```
 
-## Rotação
+## Clientes InnerTube
 
 ```js
-import { ClientRotation, ThrottleDetector } from 'ytphoenix';
+new Ytdl({ client: 'web_creator' });   // tv | web_creator | mweb | web_embedded
+process.env.YTDL_CLIENT = 'mweb';      // ou via ambiente
 ```
-Ver [`rotation.md`](rotation.md).
+Sem troca automática — identidade fixa por instância. Ver [`clients.md`](clients.md).
 
 ## Tipos principais
 
@@ -91,12 +94,7 @@ interface FfmpegResult {
   elapsedMs: number;       // tempo total
 }
 
-interface ClientHealth {
-  key: string; score: number;
-  successes: number; failures: number; consecutiveFailures: number;
-  lastMbps?: number; cooldownUntil?: number;
-}
-```
+
 
 ## Erros
 

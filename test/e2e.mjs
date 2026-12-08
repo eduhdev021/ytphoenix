@@ -14,7 +14,7 @@ if (!fs.existsSync(cookieFile)) {
 }
 process.env.YTDL_COOKIE_FILE = cookieFile;
 
-const ytdl = await import('../dist/src/index.js');
+const ytdl = await import('../dist/esm/src/index.js');
 
 const ok = (cond, label) => {
   console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}`);

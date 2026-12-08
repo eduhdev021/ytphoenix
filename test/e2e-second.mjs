@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 process.env.YTDL_COOKIE_FILE = process.env.YTDL_COOKIE_FILE || path.join(__dirname, '..', 'cookies.txt');
-const ytdl = await import('../dist/src/index.js');
+const ytdl = await import('../dist/esm/src/index.js');
 
 const videoUrl = 'https://www.youtube.com/watch?v=TLkA0RELQ1g'; // Elephants Dream
 console.log(`vídeo: ${videoUrl}`);

@@ -4,8 +4,9 @@
 
 **A YouTube downloader that rises from the ashes whenever YouTube changes the rules.**
 
-Pure TypeScript · zero runtime dependencies · automatic client rotation ·
-self-adaptive solver · parallel downloads · built-in ffmpeg · runs on Termux
+Pure TypeScript · zero runtime dependencies · InnerTube client selection ·
+self-adaptive solver · parallel downloads · built-in ffmpeg · runs on Termux ·
+**ESM + CommonJS**
 
 [![Node](https://img.shields.io/badge/node-%E2%89%A520-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -24,7 +25,8 @@ YouTube changes its player, obfuscation and rate limits **several times a week**
 | Feature | yt-dlp | ytdl-core | ytphoenix |
 | --- | --- | --- | --- |
 | Player change resilience | ⚠️ manual update | ❌ breaks | ✅ **behavioral layered solver** |
-| IP throttle/block | ⚠️ `--cookies`, retries | ❌ | ✅ **automatic InnerTube client rotation** |
+| InnerTube client selection | ⚠️ client presets | ❌ | ✅ **live-validated identities, you choose** |
+| ESM **and** CommonJS | ❌ | ⚠️ CJS | ✅ **dual, full exports map** |
 | Parallel download (same format) | ⚠️ HLS fragments only | ❌ | ✅ N connections, **constant memory** |
 | Video+audio mux | ✅ (sequential by default) | ❌ | ✅ **overlapping downloads** + stream copy |
 | MP3 / clips | ✅ `-x` / `--download-sections` | ❌ | ✅ `--mp3` / `--clip start,dur` |
@@ -50,9 +52,10 @@ ytphoenix doctor
 ## Quick start
 
 ```js
-import { Ytdl } from 'ytphoenix';
+import { Ytdl } from 'ytphoenix';              // ESM
+// const { Ytdl } = require('ytphoenix');     // or CommonJS — same package!
 
-const ytdl = new Ytdl();                    // client rotation ON by default
+const ytdl = new Ytdl({ client: 'tv' });    // identity: tv | web_creator | mweb...
 const info = await ytdl.getInfo('https://www.youtube.com/watch?v=...');
 
 ytdl.download(url).pipe(fs.createWriteStream('video.mp4'));     // classic stream
@@ -62,7 +65,7 @@ await ytdl.mux(url, { output: 'movie.mp4', parallel: 4 });      // overlapping d
 await ytdl.audio(url, { format: 'mp3', bitrate: '192k' });      // mp3/m4a/opus/wav/flac
 await ytdl.clip(url, { start: 60, duration: 30 });              // stream-copy clip
 
-console.log(ytdl.rotationReport());   // client pool health (anti-throttle)
+console.log(ytdl.client);             // fixed client of this instance
 console.log(await ytdl.doctor());     // full diagnostics
 ```
 
@@ -74,13 +77,20 @@ ytphoenix download <url> -m                   # mux video+audio (ffmpeg)
 ytphoenix download <url> --mp3                # extract audio
 ytphoenix download <url> --clip 60,30         # 30s clip @1:00
 ytphoenix info|formats|search|playlist|subs|live <target>
-ytphoenix rotation [--clients tv,web_creator] # client pool + live test
+ytphoenix clients [--client tv]               # identities + live test
 ytphoenix doctor                              # full diagnostics
 ```
 
-### How anti-throttle rotation works
+### Client selection (no automatic rotation)
 
-YouTube rate-limits by **IP + client + session**. ytphoenix keeps a pool of live-validated InnerTube identities (Samsung TV, Studio, mobile web…) with **health scores**: success at good speed raises it, 403/429 drops it, repeated failures trigger a cooldown. When a client cools down, the next one takes over — automatically, mid-download.
+YouTube builds your IP's reputation from the identities it sees — **switching clients on the same IP tarnishes the IP**. So there's no rotation: you pick **one** identity and keep it, like a real device. The options (`tv`, `web_creator`, `mweb`…) are live-validated; the `clients` command lists them all with a real test.
+
+```js
+const ytdl = new Ytdl({ client: 'web_creator' }); // per instance
+// or: export YTDL_CLIENT=web_creator             // per environment
+```
+
+Details in [`docs/clients.md`](docs/clients.md) *(PT-BR)*.
 
 ### How player self-adaptation works
 
@@ -100,7 +110,7 @@ ytphoenix detects Termux automatically: uses `$PREFIX/tmp`, finds ffmpeg in `$PR
 ## Docs
 
 - [`docs/architecture.md`](docs/architecture.md) — layered architecture, InnerTube flow, base.js sandbox *(PT-BR)*
-- [`docs/rotation.md`](docs/rotation.md) — client rotation, scores, cooldown, throttle *(PT-BR)*
+- [`docs/clients.md`](docs/clients.md) — InnerTube identities: how to choose, when to switch *(PT-BR)*
 - [`docs/termux.md`](docs/termux.md) — Android/Termux setup *(PT-BR)*
 - [`docs/api.md`](docs/api.md) — full API reference *(PT-BR)*
 - [`examples/`](examples/) — ready-to-run snippets
@@ -108,15 +118,15 @@ ytphoenix detects Termux automatically: uses `$PREFIX/tmp`, finds ffmpeg in `$PR
 ## Tests
 
 ```bash
-npm test                     # unit (no network): rotation, throttle, environment
-npm run test:e2e             # real network: getInfo, download, mux, MP3, clip (needs cookies.txt)
-npm run test:e2e:rotation    # real network: pool, fallback, penalties
+npm test                    # unit (no network): client selection, exports, dual ESM/CJS
+npm run test:e2e            # real network: getInfo, download, mux, MP3, clip (needs cookies.txt)
+npm run test:e2e:clients    # real network: live clients + download via require()
 ```
 
 ## Honest limitations
 
-- **Per-IP** throttling (common in datacenters) can't be broken by any client — rotation reduces the block surface, but a residential IP/proxy is the real fix.
-- YouTube may require PO tokens for some clients at any time; the pool reacts by falling back to the next client.
+- **Per-IP** throttling (common in datacenters) can't be broken by any client — a residential IP/proxy is the real fix. Switching identities on the same IP only worsens your reputation.
+- YouTube may require PO tokens for some clients at any time; the `clients` command shows each one's live status.
 - DRM-protected video is not supported (and never will be).
 
 ## License

@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 process.env.YTDL_COOKIE_FILE = process.env.YTDL_COOKIE_FILE || path.join(__dirname, '..', 'cookies.txt');
-const m = await import('../dist/src/index.js');
+const m = await import('../dist/esm/src/index.js');
 
 let failures = 0;
 const ok = (cond, label) => {
